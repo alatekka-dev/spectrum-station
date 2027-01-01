@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محطة رصد الطيف</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1112;--panel:#14181a;--raise:#1d2325;--line:#293133;--ink:#e9eeec;--mut:#9aa7a6;--trace:#b98a12;--hold:#3389bd;--act:#e0b23a;--bad:#ff8266;--good:#62c295;--num:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,sans-serif}
+h1,h2,p{margin:0}h1{font-size:19px;font-weight:650}h2{font-size:15px;font-weight:650}a{color:var(--act)}.mut{color:var(--mut);font-size:13.5px}
+bdi{unicode-bidi:isolate}:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--raise);border-radius:5px;padding:7px 14px}button:hover:not(:disabled){background:#283032}button:disabled{opacity:.4;cursor:default}
+button.p{background:var(--act);border-color:var(--act);color:#171204;font-weight:650}button.p:hover:not(:disabled){background:#efc453}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header .acts{display:flex;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
+#link{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px}#link i{width:9px;height:9px;border-radius:50%;background:#566163}#link.on i{background:var(--good)}#link.on{color:var(--ink)}
+#app{display:grid;grid-template-columns:264px minmax(0,1fr);align-items:start}
+aside{border-inline-end:1px solid var(--line);padding:16px 14px 24px;min-height:calc(100vh - 62px)}
+aside h2{margin:20px 6px 6px;color:var(--mut);font-size:13.5px;font-weight:500}aside h2:first-child{margin-top:0}
+#tune{display:flex;gap:8px}#tune .in{flex:1;display:flex;align-items:center;direction:ltr;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding-inline:10px;min-width:0}#tune .in:focus-within{border-color:var(--act)}
+#mhz{flex:1;min-width:0;width:0;border:0;outline:0;background:none;padding:7px 0;font:600 20px/1.3 var(--num);appearance:textfield;-moz-appearance:textfield}#mhz::-webkit-inner-spin-button{display:none}#tune span{color:var(--mut);font-size:13px}
+#hint{min-height:44px;padding:6px;font-size:13px;color:var(--mut)}#hint.no{color:var(--bad)}
+.tg{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:baseline;border-color:transparent;background:none;padding:6px 8px;text-align:start}.tg b{font:13px var(--num);color:var(--mut);direction:ltr}.tg[aria-pressed=true]{background:var(--act);color:#171204;font-weight:650}.tg[aria-pressed=true] b{color:#4b3a07}
+main{padding:16px 20px 40px;min-width:0}
+#statebar{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between;padding-bottom:12px}#state{font-size:22px;font-weight:650;line-height:1.4}#state.hit,#state.err{color:var(--bad)}#clock{font:14px var(--num);color:var(--mut);direction:ltr}
+#steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-bottom:14px}#steps span{border-top:3px solid var(--line);padding-top:5px;font-size:13px;color:var(--mut)}#steps .done{border-color:#7c6420}#steps .on{border-color:var(--act);color:var(--ink);font-weight:650}
+.plot{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:14px}.ph{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:10px 14px 6px}.ph .lg{margin-inline-start:auto;display:flex;gap:16px;color:var(--mut);font-size:13px}.lg span::before{content:"";display:inline-block;width:16px;height:3px;vertical-align:middle;margin-inline-end:6px;background:var(--trace)}.lg span+span::before{background:var(--hold)}
+.cv{position:relative;direction:ltr}canvas{display:block;width:100%}#c{height:300px;cursor:crosshair}#fc{height:250px;cursor:crosshair}#fw{height:190px;border-top:1px solid var(--line)}#cov{height:58px;cursor:pointer}
+.tip{position:absolute;top:30px;pointer-events:none;background:#0b0e0f;border:1px solid var(--line);border-radius:4px;padding:5px 9px;font-size:13px;white-space:nowrap;direction:rtl}.tip b{font-family:var(--num);font-weight:600}
+.void{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);direction:rtl;pointer-events:none;text-align:center;padding:0 20px}
+#tabs{display:grid;grid-template-columns:repeat(9,1fr);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--panel);overflow:hidden}
+#tabs button{border:0;border-radius:0;background:none;padding:10px 12px 8px;text-align:start;border-bottom:2px solid transparent;font-size:13.5px;color:var(--mut);line-height:1.35}#tabs button+button{border-inline-start:1px solid var(--line)}#tabs b{display:block;font:600 23px/1.25 var(--num);color:var(--ink)}#tabs [aria-selected=true]{background:var(--raise);border-bottom-color:var(--act);color:var(--ink)}#tabs .al b{color:var(--bad)}#tabs button:focus-visible{outline-offset:-3px}
+#panel{border:1px solid var(--line);border-radius:0 0 6px 6px;background:var(--panel);min-height:250px;max-height:480px;overflow:auto}#panel .none{padding:44px 20px;text-align:center;color:var(--mut)}#note{padding:8px 2px 0}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 14px;text-align:start;white-space:nowrap;border-bottom:1px solid #20272a}th{position:sticky;top:0;background:var(--panel);color:var(--mut);font-weight:500;font-size:13px;box-shadow:0 1px var(--line);z-index:1}tbody tr:hover{background:#191f21}td.n{font:13.5px var(--num)}
+.bar{display:inline-block;width:72px;height:6px;border-radius:3px;background:#283033;margin-inline-end:10px;vertical-align:middle;overflow:hidden}.bar i{display:block;height:100%;background:var(--trace);border-radius:3px}.ok{color:var(--good)}.warn{color:var(--bad)}
+.low{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;align-items:start}.low>*{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px}#log{height:170px;overflow:auto;margin-top:6px;font-size:13.5px}#log div{display:flex;gap:12px}#log time{font:12.5px/1.75 var(--num);color:var(--mut);direction:ltr}#log .warn{font-weight:600}
+summary{cursor:pointer;font-weight:650}details p{margin-top:8px}
+@media(max-width:1280px){#tabs{grid-template-columns:repeat(3,1fr)}#tabs button{display:flex;align-items:baseline;gap:10px;padding:6px 12px}#tabs b{font-size:18px}#tabs button:nth-child(3n+1){border-inline-start:0}#tabs button:nth-child(n+4){border-top:1px solid var(--line)}}
+@media(max-width:860px){#app{grid-template-columns:minmax(0,1fr)}aside{min-height:0;border-inline-end:0;border-bottom:1px solid var(--line)}.tgs{display:flex;overflow-x:auto;gap:6px;padding-bottom:6px}.tg{width:auto;flex:none;border-color:var(--line)}.low{grid-template-columns:minmax(0,1fr)}header .acts{margin-inline-start:0}#steps{display:flex;flex-wrap:wrap}#steps span{flex:1 0 100px}main{padding:14px 12px 30px}#state{font-size:19px}}
+@media(max-width:560px){#tabs button{display:block}.cols{grid-template-columns:minmax(0,1fr)!important}}
+.seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}.seg button{border:0;border-radius:0;background:none;color:var(--mut);padding:6px 14px}.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:650;box-shadow:inset 0 -2px var(--act)}
+body.beg .ex{display:none!important}body:not(.beg) .bg{display:none!important}
+.flt{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-bottom:0;background:var(--panel);font-size:13.5px;color:var(--mut)}.flt label{display:flex;align-items:center;gap:7px}.flt input[type=search],.flt input[type=number],.flt select,.ctl select,.ctl input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;color:var(--ink);font-size:13.5px}.flt input[type=search]{width:170px}input[type=number].sm{width:84px;direction:ltr}.flt button,.ctl button{padding:4px 11px;font-size:13.5px}.flt .end{margin-inline-start:auto;display:flex;gap:8px}
+input[type=range]{accent-color:var(--act);width:120px;direction:ltr}input[type=checkbox]{accent-color:var(--act);width:16px;height:16px}output{font:13px var(--num);color:var(--ink);min-width:46px;direction:ltr;text-align:right}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--mut)}.ctl label{display:flex;align-items:center;gap:7px}.chip{font-family:var(--num);direction:ltr}
+th button{all:unset;cursor:pointer}th button:hover{color:var(--ink)}th button:focus-visible{outline:2px solid var(--act)}
+#guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin-bottom:14px}#guide button{text-align:start;padding:13px 15px;background:var(--panel)}#guide button:hover:not(:disabled){border-color:var(--act);background:var(--raise)}#guide b{display:block;font-size:15.5px}#guide span{color:var(--mut);font-size:13.5px;line-height:1.5;display:block}
+#explain{border-inline-start:2px solid var(--act);padding:2px 12px;margin-top:12px;color:var(--mut);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:14px}.lst{max-height:330px;overflow:auto;margin:8px -14px -12px}.lst tr{cursor:pointer}.lst tr[aria-selected=true]{background:var(--raise);box-shadow:inset -3px 0 var(--act)}
+#verdict{font-size:18px;font-weight:650;margin:2px 0 6px}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:12px 0}dt{color:var(--mut);font-size:13px}dd{margin:0;font:600 15px var(--num)}dd bdi{direction:ltr;display:inline-block}
+.bits{font:13.5px/1.7 var(--num);direction:ltr;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;overflow-wrap:anywhere;max-height:150px;overflow:auto;margin:8px 0}textarea{width:100%;min-height:150px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:10px;font:14px/1.7 var(--num);direction:ltr}.ops{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.ops button{padding:5px 12px}
+#alvl{height:96px;cursor:pointer}#aspec,#await{height:170px}.diff{letter-spacing:0}.diff i{font-style:normal;color:var(--act);font-weight:700}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><h1>محطة رصد الطيف</h1><div id="link"><i></i><span>اللوحة غير متصلة</span></div>
+<nav class="seg" id="views" aria-label="الصفحات"><button data-v="watch">الرصد</button><button data-v="lab1">تحليل إشارة</button><button data-v="lab2" class="ex">معمل البتات</button></nav><div class="seg" id="lvl" role="group" aria-label="مستوى الواجهة"><button data-l="beg">مبتدئ</button><button data-l="exp">خبير</button></div>
+<div class="acts"><button id="go" class="p">بدء الفحص الشامل</button><button id="stop" disabled>إيقاف</button><button id="save" disabled>حفظ النتائج</button><button id="sdr" class="ex">وضع أدوات SDR</button></div></header>
+<div id="app"><aside>
+<h2><label for="mhz">راقب ترددًا</label></h2><form id="tune"><div class="in"><input id="mhz" lang="en" type="number" step="any" inputmode="decimal" value="2442"><span>MHz</span></div><button id="aimgo" class="p">راقب</button></form><p id="hint"></p>
+<h2>أنظمة</h2><div class="tgs" id="sys"></div><h2>نطاقات</h2><div class="tgs" id="rng"></div></aside>
+<main>
+<div id="statebar"><div id="state" role="status">جاهزة. ابدأ الفحص الشامل أو اختر هدفًا</div><div id="clock"></div></div>
+<div id="steps" hidden></div>
+<div id="view-watch"><div id="guide" class="bg"></div>
+<section class="plot" id="fsec" hidden><div class="ph"><h2 id="ftitle"></h2><span class="mut" id="fnote"></span><div class="lg"><span>الآن</span><span>أعلى قيمة</span></div></div><div class="cv"><canvas id="fc"></canvas><canvas id="fw"></canvas><div class="tip" id="ftip" hidden></div></div>
+<div class="ctl"><button id="an1" class="p">سجّل وحلّل هذه الإشارة</button><button id="ign">تجاهل الإشارة الحالية</button><button id="rst">تصفير أعلى قيمة</button><span id="chips"></span></div>
+<div class="ctl ex"><label><input type="checkbox" id="agc" checked> كسب تلقائي</label><label>الكسب <input type="range" id="gain" min="0" max="82" value="50" disabled><output id="gaino">50</output></label><label>حد الرصد <input type="range" id="thr" min="4" max="30" value="7"><output id="thro">7 dB</output></label><label>متوسط اللقطات <input type="range" id="avg" min="1" max="16" value="4"><output id="avgo">تلقائي</output></label></div></section>
+<section class="plot" id="wsec"><div class="ph"><h2>الطيف من 1842 إلى 2850 MHz</h2><span class="mut" id="wnote">اضغط على أي نقطة لتجهيز ترددها للمراقبة</span><div class="lg"><span>المتوسط</span><span>أعلى قيمة</span></div></div><div class="cv"><canvas id="c"></canvas><div class="void" id="cvoid">يظهر الطيف هنا بعد أول مسح</div><div class="tip" id="ctip" hidden></div></div></section>
+<section class="plot ex"><div class="ph"><h2>ما تصله اللوحة</h2><span class="mut">الممتلئ مثبت، والمخطط غير مثبت على لوحتك، والفارغ لا تصله</span></div><div class="cv"><canvas id="cov"></canvas></div></section>
+<div id="tabs" role="tablist" aria-label="النتائج"></div><div class="flt"><label>بحث <input type="search" id="q" placeholder="اسم أو رقم أو نوع"></label><label>أقل قوة <input type="range" id="fmin" min="0" max="100" value="0"><output id="fmino">الكل</output></label><label id="frng" class="ex">MHz من <input class="sm" lang="en" type="number" id="fa"> إلى <input class="sm" lang="en" type="number" id="fb"></label><label><input type="checkbox" id="fimp"> المهم فقط</label><div class="end"><button id="fclr">مسح الفلاتر</button><button id="csv">تصدير CSV</button></div></div>
+<div id="panel" role="tabpanel" tabindex="0"></div><p id="note" class="mut"></p><p id="explain" class="bg"></p>
+<div class="low"><section><h2>السجل</h2><div id="log"></div></section><details><summary>حدود الرصد</summary>
+<p class="mut">لا يصل هذا الفيرموير إلى ما تحت 368 MHz (راديو FM والطيران والبحرية)، و475 إلى 737، و950 إلى 1105 (ومنها طائرات 1090)، و1425 إلى 1842 (ومنها GPS)، وفوق 6170 MHz. ومن 2850 إلى 4790 MHz لم يثبت الاستقبال على هذه اللوحة.</p>
+<p class="mut">446 و868 MHz تحتاجان هوائيًا مناسبًا، وتظهر فيهما الإشارة الثابتة القوية فقط. ويقارن فحص Wi‑Fi 5GHz القنوات 36 إلى 64 بأول دورة، وللقياس اليدوي افتح <a href="detect433.html">أدوات SDR</a>.</p>
+<p class="mut">يمر الفحص الشامل على الأنظمة بالتناوب، فقد تفوته إشارة قصيرة. عدم ظهور شيء لا يعني عدم وجوده.</p></details></div></div>
+<div id="view-lab1" hidden><div class="box"><div class="ctl" style="border:0;padding:0"><label>المدة <select id="rsec"><option value="1">ثانية</option><option value="3" selected>3 ثوانٍ</option><option value="10">10 ثوانٍ</option></select></label><button id="rec" class="p">سجّل وحلّل</button><button id="open">افتح تسجيلًا</button><input type="file" id="file" hidden accept=".cs8,.cu8,.bin,.iq"><button id="exp" disabled>تصدير العينات الخام</button><label class="ex">معدل الملف <input class="sm" lang="en" type="number" id="frate" value="250000"></label><label>النوع <select id="akind"><option value="">الكل</option></select></label><label>أقل قوة <input type="range" id="amin" min="5" max="40" value="5"><output id="amino">5 dB</output></label></div><p id="ainfo" class="mut" style="margin-top:8px">يسجل 250 kHz حول التردد المكتوب في خانة «راقب ترددًا»، ثم يحدد نوع الإشارة وسرعتها ويستخرج بتاتها.</p><div class="cv" style="margin-top:8px"><canvas id="alvl"></canvas></div></div>
+<div class="cols"><div class="box"><h2>الإشارات في التسجيل</h2><div class="lst" id="alist"></div></div><div class="box" id="adet"><p id="verdict">لا يوجد تسجيل بعد</p><p class="mut" id="awhy"></p><dl id="astat"></dl><div id="abits" hidden><h2 id="abt"></h2><div class="bits" id="abv"></div><button id="tolab" class="ex">انقل البتات إلى المعمل</button></div></div></div>
+<div class="cols"><div class="plot"><div class="ph"><h2>طيف الإشارة</h2><span class="mut">kHz حول التردد</span></div><div class="cv"><canvas id="aspec"></canvas></div></div><div class="plot"><div class="ph"><h2 id="awt">شكل الإشارة مع الزمن</h2><span class="mut">ms</span></div><div class="cv"><canvas id="await"></canvas></div></div></div></div>
+<div id="view-lab2" hidden><div class="cols"><div class="box"><h2><label for="bin">الإطارات، كل إطار في سطر</label></h2><textarea id="bin" spellcheck="false" placeholder="10110010…  أو  0xB2 4F 10"></textarea><div class="ops" id="ops"></div><p class="mut" id="bmsg">ألصق عدة إطارات من الجهاز نفسه لتظهر البتات المتغيرة ونوع المجموع الاختباري.</p></div><div class="box"><h2>القراءة</h2><div id="bout"></div></div></div></div>
+</main></div>
+<script>
+/*CORE*/
+
+// ESP-SDR "FREQ 2172": PLL 2606.4 MHz, 5/6 divider on. Two ways to hear a 433 MHz transmitter at once:
+// its carrier through the 1/6 response (434.4 MHz = offset 0), and its own 5th harmonic near 2169.6 MHz
+// through the normal response. An offset x therefore means 434.4+x (carrier) or 434.4+x/5 (harmonic).
+const LO_MHZ=2172,CENTER=LO_MHZ*1.2/6,FS=16,NFFT=1024,LOW=433.05,HIGH=434.79,BASE_N=40;
+const binOf=f=>Math.round((f-CENTER)/FS*NFFT),freqOf=k=>CENTER+k*FS/NFFT,at=k=>(k+NFFT)%NFFT;
+const C0=binOf(LOW),C1=binOf(HIGH),K0=Math.round(5*(LOW-CENTER)/FS*NFFT),K1=Math.round(5*(HIGH-CENTER)/FS*NFFT);
+const win=Float64Array.from({length:NFFT},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/NFFT));
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let l=2;l<=n;l<<=1){const h=l>>1;for(let k=0;k<h;k++){const a=-2*Math.PI*k/l,c=Math.cos(a),s=Math.sin(a);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}}
+function spectrum(bytes){const d=new Int8Array(bytes.buffer,bytes.byteOffset,bytes.length),n=d.length>>1,segs=Math.floor(n/NFFT),p=new Float64Array(NFFT);let clip=0;
+ for(const v of d)if(v>=127||v<=-127)clip++;
+ for(let s=0;s<segs;s++){const re=new Float64Array(NFFT),im=new Float64Array(NFFT);let mr=0,mi=0;
+  for(let i=0;i<NFFT;i++){const o=2*(s*NFFT+i);re[i]=d[o];im[i]=-d[o+1];mr+=re[i];mi+=im[i]} // firmware sends (I,-Q)
+  for(let i=0;i<NFFT;i++){re[i]=(re[i]-mr/NFFT)*win[i];im[i]=(im[i]-mi/NFFT)*win[i]}
+  fft(re,im);for(let i=0;i<NFFT;i++)p[i]+=(re[i]*re[i]+im[i]*im[i])/segs}
+ for(let i=0;i<NFFT;i++)p[i]+=1e-3;return{p,clip:clip/d.length}}
+const median=a=>{const b=Float64Array.from(a).sort();return b[b.length>>1]};
+class Detector{constructor(rate=.01,dc=3){this.rate=rate;this.dc=dc;this.reset()}reset(){this.hist=[];this.base=null}
+ feed(p,thr){if(!this.base){this.hist.push(p);if(this.hist.length<BASE_N)return{learning:this.hist.length/BASE_N};
+   this.base=new Float64Array(NFFT);for(let i=0;i<NFFT;i++)this.base[i]=median(this.hist.map(h=>h[i]));this.hist=[];return{learning:1}}
+  const rel=k=>10*Math.log10(p[at(k)]/this.base[at(k)]),raw=[];for(let k=K0-32;k<=K1+32;k++)raw.push(rel(k));
+  const ex=[];let best=-99,bk=0;
+  for(let k=K0;k<=K1;k++){const i=k-K0+32,m=median(raw.slice(i-32,i+33));let v=raw[i]-m; // local median ignores broadband signals
+   if(Math.abs(k-64*Math.round(k/64))<=3||Math.abs(k)<=this.dc)v=0; // DC and crystal lines sit on whole-MHz offsets (64 bins apart)
+   // The chip itself emits short line combs that repeat every 4 MHz. A radio signal has no such copies.
+   if(v>5){let copy=-99;for(const s of[-256,256])for(let j=-1;j<=1;j++)copy=Math.max(copy,rel(k+s+j)-m);if(copy>v-8)v=0}
+   ex.push(v);if(v>best){best=v;bk=k}}
+  const carrier=bk>=C0&&bk<=C1;
+  const hit=best>=thr;if(!hit)for(let i=0;i<NFFT;i++)this.base[i]+=this.rate*(p[i]-this.base[i]);
+  return{ex,hit,db:best,mhz:carrier?freqOf(bk):CENTER+(freqOf(bk)-CENTER)/5,x5:CENTER+(freqOf(bk)-CENTER)/5,path:carrier?"مباشر أو توافقية":"توافقية 5"}}}
+const crcT=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+const crc32=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return~c>>>0};
+class Radio{constructor(port){this.port=port;this.buf=new Uint8Array(0);this.wake=null;this.dead=null}
+ async open(){await this.port.open({baudRate:2000000,bufferSize:65536});// Chrome opens with DTR and RTS high. RTS must drop first: DTR low with RTS high resets the S3.
+  try{await this.port.setSignals({requestToSend:false});await this.port.setSignals({dataTerminalReady:false})}catch{}
+  this.w=this.port.writable.getWriter();this.r=this.port.readable.getReader();this.pump()}
+ async pump(){try{for(;;){const{value,done}=await this.r.read();if(done)break;const n=new Uint8Array(this.buf.length+value.length);n.set(this.buf);n.set(value,this.buf.length);this.buf=n;this.wake?.()}this.dead??=Error("انقطع الاتصال")}catch(e){this.dead=e}this.wake?.()}
+ async until(f,ms){const end=Date.now()+ms;for(;;){const v=f();if(v!==undefined)return v;if(this.dead)throw this.dead;const left=end-Date.now();if(left<=0)throw Error("لا يوجد رد من اللوحة");
+  await new Promise(r=>{const t=setTimeout(r,left);this.wake=()=>{clearTimeout(t);r()}});this.wake=null}}
+ take(n){const v=this.buf.slice(0,n);this.buf=this.buf.slice(n);return v}
+ line(ms=3000){return this.until(()=>{const i=this.buf.indexOf(10);if(i>=0)return new TextDecoder().decode(this.take(i+1)).trim()},ms)}
+ bytes(n,ms=3000){return this.until(()=>this.buf.length>=n?this.take(n):undefined,ms)}
+ send(s){return this.w.write(new TextEncoder().encode(s+"\n"))}
+ async cmd(s){await this.send(s);const l=await this.line();if(l.startsWith("ERR"))throw Error(s+" → "+l);return l}
+ async sync(){for(let t=0;t<6;t++){const id="SYNC "+(Date.now()%1e9+t);await this.send(id);const end=Date.now()+1500;try{while(Date.now()<end)if((await this.line(end-Date.now())).endsWith(id))return}catch(e){if(this.dead)throw e}}throw Error("اللوحة ليست في وضع SDR. شغّله من صفحة المحطة (زر «تشغيل وضع أدوات SDR»)")}
+ async setup(gain){await this.sync();const info=await this.cmd("INFO");const m=info.match(/^(\S+)SDR \d+ burst (\d+)/);if(!m)throw Error("فيرموير غير مدعوم: "+info);
+  if(!["","ESP32","C2","C3","C6","S2","S3"].includes(m[1]))throw Error("شريحة بلا مسار 5/6: "+info);
+  const lim=JSON.parse((await this.cmd("LIMITS?")).slice(7));await this.cmd("FREQ "+LO_MHZ);if(lim.bandwidth)await this.cmd("BANDWIDTH "+lim.bandwidth[0]);
+  await this.setGain(gain,lim);this.n=Math.floor(Math.min(+m[2],16000)/NFFT)*NFFT;return info}
+ async setGain(g,lim=this.lim){this.lim=lim;const v=Math.max(lim.gain[0],Math.min(lim.gain[1],Math.round(g)||0));this.gain=v;await this.cmd("GAIN MANUAL "+v)}
+ async capture(){const h=await this.cmd(`CAP16 ${this.n} 6`),m=h.match(/^DATA (\d+) ([0-9a-f]+)/i);if(!m)throw Error("رد غير متوقع: "+h);let b;try{b=await this.bytes(2*m[1],700)}catch(e){if(this.dead)throw e;throw Error("CRC")} // native USB sometimes drops a 64-byte packet
+  if(crc32(b)!==parseInt(m[2],16))throw Error("CRC");return b}
+ async close(){try{await this.send("GAIN HARDWARE");await this.send("RELEASE")}catch{}try{await this.r.cancel()}catch{}try{this.r.releaseLock();this.w.releaseLock();await this.port.close()}catch{}}}
+// Reads on/off-keyed remotes from the gap-free 250 kS/s stream (4 us per sample).
+function decodeFrame(d){ // d = [high, low, high, ... high] in us; the long gap after it is not included
+ const n=(d.length-1)/2;if(n<10)return null;const per=[];for(let i=0;i<n;i++)per.push(d[2*i]+d[2*i+1]);const P=median(per);let bits="";const sh=[];
+ for(let i=0;i<n;i++){const a=d[2*i],b=d[2*i+1];if(Math.abs(a+b-P)>.25*P||Math.max(a,b)<1.5*Math.min(a,b))return null;bits+=a>b?1:0;sh.push(Math.min(a,b))}
+ const T=median(sh),last=d[2*n];if(n%4&&((n+1)%4===0||n===65))bits+=last>P/2?1:0; // no separate sync pulse: the last high is a data bit
+ return{bits,T:Math.round(T),P:Math.round(P)}}
+class CodeReader{constructor(){this.noise=0;this.peak=0;this.hist=new Float64Array(8);this.hi=0;this.sum=0;this.level=0;this.run=0;this.cut()}
+ cut(){this.cur=[]}
+ // returns finished frames: {d:[us...], code|null}
+ feed(iq){const n=iq.length>>1,pw=new Float64Array(n),out=[];for(let i=0;i<n;i++){const v=(iq[2*i]**2+iq[2*i+1]**2)/8;this.sum+=v-this.hist[this.hi];this.hist[this.hi]=v;this.hi=(this.hi+1)&7;pw[i]=Math.max(this.sum,0)}
+  const s=Float64Array.from(pw).sort(),q=Math.max(s[n>>2],.05),top=s[n-1-(n>>6)];
+  this.noise=!this.noise?q:q<this.noise?this.noise+.3*(q-this.noise):Math.min(q,this.noise*1.01);this.peak=Math.max(top,this.peak*.98);
+  this.active=this.peak>this.noise*20;const th=Math.max(this.peak/6,Math.min(this.noise*8,this.peak/3));
+  for(let i=0;i<n;i++){const l=this.active&&pw[i]>(this.level?th*.8:th*1.25)?1:0;
+   if(l===this.level){this.run++;if(!l&&this.cur.length&&this.run===550)this.end(out)}
+   else{this.edge(this.level,this.run*4);this.level=l;this.run=1}}
+  return out}
+ edge(l,us){const c=this.cur;if(!l&&!c.length)return; // idle before a frame
+  if(us<60&&c.length){this.glitch=us;c.push(us);c.merge=true;return}
+  if(c.merge){c.merge=false;const g=c.pop();if(c.length)c[c.length-1]+=g+us;else c.push(us);return}
+  c.push(us);if(c.length>600)this.cut()}
+ end(out){const d=this.cur;this.cut();if(d.merge)d.pop();if(d.length%2===0)d.pop();if(d.length>=15)out.push({d,code:decodeFrame(d)})}}
+Radio.prototype.startStream=async function(f0){const c=5*f0-4,mhz=Math.round(c);await this.cmd("FOFS "+Math.round((c-mhz)*1200));await this.cmd("FREQ "+mhz);
+ const l=await this.cmd("IQS 0 64 8 6 "+(this.gain>=69?5:this.gain>=60?3:2)+" 2");if(!l.startsWith("IQS "))throw Error(l);this.seq=null};
+// USB can lose a few bytes now and then: skip to the next frame header instead of stopping.
+Radio.prototype.skipTo=function(c){const b=this.buf;for(let i=1;i+4<=b.length;i++)if(b[i]===c[0]&&b[i+1]===c[1]&&b[i+2]===c[2]&&b[i+3]===c[3]){this.take(i);this.lost=(this.lost||0)+1;return}
+ if(/(IQS|SPEC)END|ERR /.test(new TextDecoder("latin1").decode(b.slice(-200))))throw Error("أوقفت اللوحة التدفق");if(b.length>3)this.take(b.length-3)};
+Radio.prototype.frame=async function(){const f=await this.until(()=>{if(this.buf.length>=4&&!(this.buf[0]===73&&this.buf[1]===81&&this.buf[2]===83&&this.buf[3]===49))this.skipTo([73,81,83,49]);if(this.buf.length<24)return;const v=new DataView(this.buf.buffer,this.buf.byteOffset);if(v.getUint32(0,true)!==0x31535149)return;const n=24+2*v.getUint16(16,true);if(this.buf.length<n+4)return;const b=this.take(n+4);return{b,n}},3000);
+ const v=new DataView(f.b.buffer),seq=v.getUint32(4,true),ok=crc32(f.b.subarray(0,f.n))===v.getUint32(f.n,true);if(!ok){const n=new Uint8Array(f.b.length-1+this.buf.length);n.set(f.b.subarray(1));n.set(this.buf,f.b.length-1);this.buf=n;return{iq:new Int8Array(0),gap:true}}
+ const gap=!ok||f.b[19]!==0||(this.seq!==null&&seq!==this.seq+1);this.seq=seq;return{iq:new Int8Array(f.b.buffer,24,f.n-24),gap}};
+Radio.prototype.stopStream=async function(){await this.send("");const end=Date.now()+2500;while(Date.now()<end){const l=await this.line(1000);if(/(IQS|SPEC)END/.test(l))break}await this.cmd("FOFS 0")};
+// ---- TPMS ----
+// Groups spectrum frames into bursts and looks for the two tones of FSK. On the 5th harmonic they are 5x as far apart.
+class BurstFinder{constructor(){this.ev=null}
+ feed(r,t0,t1){const e=this.ev;if(r.hit){if(!e)this.ev={t0,t1,n:1,miss:0,sum:Float64Array.from(r.ex),db:r.db};else{e.t1=t1;e.n++;e.miss=0;e.db=Math.max(e.db,r.db);r.ex.forEach((v,i)=>e.sum[i]+=v)}return null}
+  if(!e||++e.miss<2)return null;this.ev=null;
+  let a=0;e.sum.forEach((v,i)=>{if(v>e.sum[a])a=i});let b=-1;e.sum.forEach((v,i)=>{const d=Math.abs(i-a);if(d>=10&&d<=64&&(b<0||v>e.sum[b]))b=i});
+  const off=i=>(K0+i)*FS/NFFT,A=e.sum[a]/e.n,B=e.sum[b]/e.n,fsk=B>3&&B>A-10,ms=(e.t1-e.t0)/16e3;
+  if(e.n<2&&!fsk&&e.db<10)return null; // a frame lasts about 7 ms, so one frame can be a whole TPMS burst
+  const mhz=CENTER+(fsk?(off(a)+off(b))/2:off(a))/5,spur=mhz>434.58&&mhz<434.74&&e.db<13; // the S3 makes weak bursts of its own here
+  return{ms,db:e.db,fsk,tone:CENTER+off(a)/5,mhz,dev:fsk?Math.abs(a-b)*FS/NFFT*100:0,one:!fsk,tpms:(fsk||mhz>433.9&&mhz<434.03)&&!spur&&ms>=2.5&&ms<=40} // a cell tower (up to 2169.5 MHz) can hide the lower tone
+ }}
+const crc8=(b,n,poly,c)=>{for(let i=0;i<n;i++){c^=b[i];for(let k=0;k<8;k++)c=c&128?(c<<1^poly)&255:c<<1}return c};
+// Pacific PMV-C210 (Toyota). Format as in rtl_433 tpms_toyota.c by Christian W. Zuckschwerdt (GPL-2.0-or-later).
+function toyota(bits){for(let pos=bits.indexOf("101010011110");pos>=0;pos=bits.indexOf("101010011110",pos+1)){
+  let i=pos+11,prev=0,o="";const end=Math.min(bits.length,i+160),at1=k=>bits[k]==="1"?1:0;if(end-i<144)continue;
+  while(i<end){const a=at1(i++);let b=at1(i++);if(a!==b){if(b!==at1(i))o+="0";else{prev=a;i--;break}}else{prev=1-a;i-=2;break}prev=b}
+  while(i+1<end&&o.length<72){const a=at1(i++);if(a===prev)break;prev=at1(i++);o+=a===prev?"1":"0"}
+  if(o.length<72)continue;const b=o.match(/.{8}/g).map(x=>parseInt(x,2));if(crc8(b,8,7,0x80)!==b[8])continue;
+  const p=(b[4]&127)<<1|b[5]>>7;if(p!==(b[7]^255))continue;
+  const psi=p*.25-7;return{model:"Toyota PMV-C210",id:b.slice(0,4).map(x=>x.toString(16).padStart(2,"0")).join(""),psi,bar:psi*.0689476,temp:((b[5]&127)<<1|b[6]>>7)-40,status:(b[4]&128)|(b[6]&127)}}return null}
+function runsToBits(s,T){let out="",lv=s[0]>0,n=0;const runs=[];for(const v of s){const l=lv?v>-.15:v>.15;if(l===lv)n++;else{runs.push([lv,n]);lv=l;n=1}}runs.push([lv,n]);
+ for(const[l,c]of runs){const k=Math.min(Math.round(c/T),12);out+=(l?"1":"0").repeat(k)}return{bits:out,runs:runs.map(r=>r[1]*4)}}
+// Isolates the strongest tone of a burst; that tone switching on and off carries the FSK data.
+function demod(iq){const n=iq.length>>1,N=4096,re=new Float64Array(N),im=new Float64Array(N);const st=Math.max(0,(n-N)>>1),m=Math.min(N,n);
+ for(let i=0;i<m;i++){const w=.5-.5*Math.cos(2*Math.PI*i/m);re[i]=iq[2*(st+i)]*w;im[i]=iq[2*(st+i)+1]*w}fft(re,im);
+ const pw=re.map((v,i)=>v*v+im[i]*im[i]);let k=0,best=-1;for(let i=0;i<N;i++){let s=0;for(let j=-200;j<=200;j++)s+=pw[(i+j+N)%N]*(1-Math.abs(j)/201);if(s>best){best=s;k=i}} // +-12 kHz
+ const f=(k>N/2?k-N:k)/N,res=[];
+ const L=8,env=new Float64Array(n);let a=0,b=0;const A=new Float64Array(n),B=new Float64Array(n);
+ for(let i=0;i<n;i++){const c=Math.cos(-2*Math.PI*f*i),s=Math.sin(-2*Math.PI*f*i);A[i]=iq[2*i]*c-iq[2*i+1]*s;B[i]=iq[2*i]*s+iq[2*i+1]*c;a+=A[i];b+=B[i];if(i>=L){a-=A[i-L];b-=B[i-L]}env[i]=Math.hypot(a,b)}
+ const so=Float64Array.from(env).sort(),hi=so[Math.floor(n*.8)],lo=so[Math.floor(n*.1)],mid=(hi+lo)/2,s=Array.from(env,v=>(v-mid)/((hi-lo)/2||1));
+ for(const T of[13,25]){const r=runsToBits(s,T);res.push(r);const inv=r.bits.replace(/./g,c=>c==="1"?"0":"1"),t=toyota(r.bits)||toyota(inv);if(t)return{t,f:f*250,runs:r.runs,bits:r.bits}}
+ return{t:null,f:f*250,runs:res[0].runs,bits:res[0].bits}}
+// Cuts bursts of 2 to 40 ms out of the 250 kS/s stream.
+class TpmsReader{constructor(){this.noise=0;this.hist=[];this.cur=null}
+ cut(){this.cur=null;this.hist=[]}
+ feed(iq){const out=[];for(let o=0;o+256<=iq.length;o+=256){const b=iq.slice(o,o+256);let p=0;for(const v of b)p+=v*v;p/=128;
+   if(!this.noise)this.noise=p;const on=p>this.noise*2;if(!on)this.noise+=.02*(p-this.noise);else this.noise*=1.0005;
+   if(this.cur){this.cur.b.push(b);if(on){this.cur.last=this.cur.b.length;this.cur.pk=Math.max(this.cur.pk,p)}
+    if(this.cur.b.length-this.cur.last>=4){const c=this.cur;this.cur=null;const ms=(c.last-2)*.512;if(ms>=2&&ms<=45){const x=new Int8Array(c.b.length*256);c.b.forEach((v,i)=>x.set(v,i*256));out.push({ms,db:10*Math.log10(c.pk/this.noise),iq:x,...demod(x)})}}
+    else if(this.cur.b.length>120)this.cur.last=-1e9}
+   else if(on)this.cur={b:[...this.hist,b],last:this.hist.length+1,pk:p};
+   this.hist.push(b);if(this.hist.length>2)this.hist.shift()}return out}}
+Radio.prototype.startSpec=async function(){await this.cmd("FREQ "+LO_MHZ);const l=await this.cmd("SPEC 0 2 4 0 6 1024");if(!l.startsWith("SPEC 1024 "))throw Error(l);this.seq=null;this.stream="SPECEND"};
+Radio.prototype.specFrame=async function(){const f=await this.until(()=>{if(this.buf.length>=4&&!(this.buf[0]===83&&this.buf[1]===80&&this.buf[2]===67&&this.buf[3]===49))this.skipTo([83,80,67,49]);if(this.buf.length<1056||new DataView(this.buf.buffer,this.buf.byteOffset).getUint32(0,true)!==0x31435053)return;return{b:this.take(1056)}},3000);
+ const v=new DataView(f.b.buffer);if(crc32(f.b.subarray(0,1052))!==v.getUint32(1052,true)){const n=new Uint8Array(1055+this.buf.length);n.set(f.b.subarray(1));n.set(this.buf,1055);this.buf=n;return null}
+ const p=new Float64Array(NFFT);for(let i=0;i<NFFT;i++)p[(NFFT-i)%NFFT]=10**(f.b[28+i]/20);const t0=Number(v.getBigUint64(8,true));return{p,t0,t1:t0+v.getUint32(16,true),ffts:v.getUint16(20,true)}};
+// ---- 5 GHz ----
+// With the 5/6 divider on, the S3 mixer also responds weakly at 13/6 of the PLL, which is 2.6 x FREQ.
+// Verified on a real S3 from 5170 to 5330 MHz. For channels 100 to 128, FREQ itself is in the 2110-2170 MHz cell tower band, so they are left out.
+const G5=[{n:"36-48",f:[1992,2000,2008,2015]},{n:"52-64",f:[2023,2031,2038,2046]}],
+ G5_CTRL=[1976,2068,2085],G5_ALL=[...G5.flatMap(g=>g.f),...G5_CTRL];
+// Median power of 64-sample blocks in dB, after removing DC. Short glitches do not move it.
+function level(b){const d=new Int8Array(b.buffer,b.byteOffset,b.length),n=d.length>>1;let mi=0,mq=0;for(let i=0;i<n;i++){mi+=d[2*i];mq+=d[2*i+1]}mi/=n;mq/=n;
+ const bl=new Float64Array(n>>6);for(let i=0;i<bl.length*64;i++)bl[i>>6]+=((d[2*i]-mi)**2+(d[2*i+1]-mq)**2)/64;return 10*Math.log10(median(Array.from(bl))+1e-9)}
+// Compares the last sweeps with a quiet baseline. Gaps between channels serve as the reference for drift.
+class Band5{constructor(){this.reset()}reset(){this.base=null;this.cal=[];this.win=[]}
+ feed(s){if(!this.base){this.cal.push(s);if(this.cal.length<6)return{learning:this.cal.length/6};
+   this.base={};this.sd={};for(const f of G5_ALL){const v=this.cal.flatMap(c=>c[f]),m=median(v);this.base[f]=m;this.sd[f]=Math.max(.08,1.48*median(v.map(x=>Math.abs(x-m))))}return{learning:1}}
+  this.win.push(s);if(this.win.length>3)this.win.shift();if(this.win.length<2)return{wait:true};
+  const d=f=>median(this.win.flatMap(c=>c[f]))-this.base[f],c=G5_CTRL.map(d),drift=median(c),spread=Math.max(...c)-Math.min(...c),k=this.win.length*3;
+  const g=G5.map(b=>{const v=b.f.map(f=>d(f)-drift),db=v.reduce((a,x)=>a+x,0)/v.length,se=1.25*Math.sqrt(b.f.reduce((a,f)=>a+this.sd[f]**2,0)*(1/k+1/18))/v.length;
+   return{n:b.n,db,z:db/se,hit:db>=.3&&db/se>=4&&Math.min(...v)>.1&&spread<.6}});
+  return{g,drift,spread}}}
+Radio.prototype.sweep5=async function(stop){const o={};for(let r=0;r<3;r++)for(const f of G5_ALL){if(stop?.())return null;await this.cmd("FREQ "+f);let v;for(let t=0;v===undefined;t++)try{v=level(await this.capture())}catch(e){if(e.message!=="CRC"||t>11)throw e;this.lost=(this.lost||0)+1;await this.sync()}(o[f]??=[]).push(v)}return o};
+// ---- LTE ----
+// Looks for LTE cells by their public sync signals (PSS, SSS), then reads the MIB broadcast block, which has a CRC. Runs in a Web Worker.
+function lteWorker(self){
+const FS=16e6,M=2048,N=16384,BIN=FS/N;
+function mkfft(n){const c=new Float64Array(n/2),s=new Float64Array(n/2),rv=new Uint32Array(n),L=Math.log2(n);for(let i=0;i<n/2;i++){c[i]=Math.cos(2*Math.PI*i/n);s[i]=-Math.sin(2*Math.PI*i/n)}for(let i=0;i<n;i++){let r=0;for(let b=0;b<L;b++)r|=(i>>b&1)<<(L-1-b);rv[i]=r}
+ return(a,b)=>{for(let i=0;i<n;i++){const j=rv[i];if(j>i){let t=a[i];a[i]=a[j];a[j]=t;t=b[i];b[i]=b[j];b[j]=t}}for(let h=1;h<n;h*=2){const q=n/2/h;for(let i=0;i<n;i+=2*h)for(let k=0;k<h;k++){const w=c[k*q],v=s[k*q],x=i+k,y=x+h,r=a[y]*w-b[y]*v,m=a[y]*v+b[y]*w;a[y]=a[x]-r;b[y]=b[x]-m;a[x]+=r;b[x]+=m}}}}
+const fN=mkfft(N),fM=mkfft(M);const U=[25,29,34];const KB=Array.from({length:62},(_,n)=>n<31?n-31:n-30);
+const pss=u=>KB.map((_,n)=>{const p=-Math.PI*u*(n<31?n*(n+1):(n+1)*(n+2))/63;return[Math.cos(p),Math.sin(p)]}),P=U.map(pss);
+const ms=t=>{const x=[0,0,0,0,1];for(let i=0;i<26;i++)x.push(t.reduce((a,k)=>a+x[i+k],0)%2);return x.map(v=>1-2*v)},sS=ms([2,0]),sC=ms([3,0]),sZ=ms([4,2,1,0]);
+function sss(n1,n2,sf5){const qq=Math.floor(n1/30),q=Math.floor((n1+qq*(qq+1)/2)/30),mp=n1+q*(q+1)/2,m0=mp%31,m1=(m0+Math.floor(mp/31)+1)%31,d=[];for(let n=0;n<31;n++){const a=sS[(n+m0)%31],b=sS[(n+m1)%31],c0=sC[(n+n2)%31],c1=sC[(n+n2+3)%31];d.push((sf5?b:a)*c0,(sf5?a*sZ[(n+m1%8)%31]:b*sZ[(n+m0%8)%31])*c1)}return d}
+const SS=[0,1,2].map(n2=>{const o=[];for(let n1=0;n1<168;n1++)for(const h of[0,1])o.push({n1,h,d:sss(n1,n2,h)});return o});
+// PSS spectra at 2 MS/s (conj), time reference = start of the useful part
+const LS=FS/15000,Ls=Math.round(LS/8);const PF=P.map(p=>{const a=new Float64Array(M),b=new Float64Array(M);for(let t=0;t<Ls;t++)for(let k=0;k<62;k++){const w=2*Math.PI*KB[k]*15000*t/2e6;a[t]+=(p[k][0]*Math.cos(w)-p[k][1]*Math.sin(w));b[t]+=(p[k][0]*Math.sin(w)+p[k][1]*Math.cos(w))}let e=0;for(let t=0;t<Ls;t++)e+=a[t]**2+b[t]**2;e=Math.sqrt(e);for(let t=0;t<Ls;t++){a[t]/=e;b[t]/=e}fM(a,b);return[a,b.map(v=>-v)]});
+function load(d){const I=new Float64Array(N),Q=new Float64Array(N);let mi=0,mq=0;const n=d.length/2;for(let i=0;i<n;i++){mi+=d[2*i]/n;mq+=d[2*i+1]/n}for(let i=0;i<n;i++){I[i]=d[2*i]-mi;Q[i]=-(d[2*i+1]-mq)}const A=I.slice(),B=Q.slice();fN(A,B);return{I,Q,A,B,n}}
+const ta=new Float64Array(M),tb=new Float64Array(M),ra=new Float64Array(M),rb=new Float64Array(M);
+function slice(x,b0){for(let i=0;i<M;i++){const o=i<M/2?i:i-M,e=Math.abs(o)<=520;const j=(b0+o+2*N)%N;ta[i]=e?x.A[j]:0;tb[i]=e?x.B[j]:0}}
+function energy(){const a=ta.slice(),b=tb.map(v=>-v);fM(a,b);const c=new Float64Array(M+1);for(let i=0;i<M;i++)c[i+1]=c[i]+(a[i]**2+b[i]**2)/M/M;return c}
+function corr(r){const[pa,pb]=PF[r];for(let i=0;i<M;i++){ra[i]=ta[i]*pa[i]-tb[i]*pb[i];rb[i]=-(ta[i]*pb[i]+tb[i]*pa[i])}fM(ra,rb)}
+const last=Math.floor(15360/8)-Ls;
+function search(x,span=7){const hits=[];for(let f=-span*10;f<=span*10;f++)for(const h of[0,7500]){const off=f*1e5+h,b0=Math.round(off/BIN);slice(x,b0);const c=energy();for(let r=0;r<3;r++){corr(r);let m=0,mt=0;for(let t=0;t<last;t++){const e=c[t+Ls]-c[t],v=(ra[t]**2+rb[t]**2)/M/M/(e+1e-9);if(v>m){m=v;mt=t}}if(m>.19)hits.push({off,r,t:mt,m})}}
+ hits.sort((a,b)=>b.m-a.m);const o=[];for(const q of hits)if(o.length<4&&!o.some(z=>Math.abs(z.off-q.off)<1.2e6&&Math.abs(z.t-q.t)<140))o.push(q);return o}
+function dft(x,t0,f0,K=KB){const o=[],n=Math.floor(LS),i0=Math.floor(t0),fr=t0-i0;if(i0<0||i0+n>x.n)return null;for(const k of K){const w=2*Math.PI*(f0+k*15000)/FS,cw=Math.cos(w),sw=-Math.sin(w);let c=1,s=0,a=0,b=0;for(let i=0;i<n;i++){const I=x.I[i0+i],Q=x.Q[i0+i];a+=I*c-Q*s;b+=I*s+Q*c;const t=c*cw-s*sw;s=c*sw+s*cw;c=t}const p=2*Math.PI*(k*15000*fr/FS-(f0*i0/FS)%1),cp=Math.cos(p),sp=Math.sin(p);o.push([a*cp-b*sp,a*sp+b*cp])}return o}
+function ident(x,h){let best=null;const c=[];for(let d=-46;d<=46;d++){const f=h.off+d*BIN;slice(x,Math.round(h.off/BIN)+d);const e=energy();corr(h.r);let m=0,mt=0;for(let t=Math.max(0,h.t-120);t<Math.min(last,h.t+120);t++){const v=(ra[t]**2+rb[t]**2)/M/M/(e[t+Ls]-e[t]+1e-9);if(v>m){m=v;mt=t}}c.push({f:Math.round(f/BIN)*BIN,t:mt,m})}
+ c.sort((a,b)=>b.m-a.m);for(const q of c.slice(0,26)){if(q.m<.55*c[0].m)break;for(const dt of[-6,-3,0,3,6]){const tp=q.t*8+dt,Y=dft(x,tp,q.f);if(!Y)continue;const H=Y.map((y,k)=>{const p=P[h.r][k];return[y[0]*p[0]+y[1]*p[1],y[1]*p[0]-y[0]*p[1]]});
+  for(const[dx,back]of[['FDD',LS+75],['TDD',3*LS+75+75+1250/15]]){const Z=dft(x,tp-back,q.f);if(!Z)continue;const E=Z.map((z,k)=>{let a=0,b=0;for(let j=Math.max(0,k-3);j<=Math.min(61,k+3);j++){a+=H[j][0];b+=H[j][1]}const g=Math.hypot(a,b)||1;a/=g;b/=g;return[z[0]*a+z[1]*b,z[1]*a-z[0]*b]});let en=0;for(const v of E)en+=v[0]**2+v[1]**2;
+   for(const s of SS[h.r]){let a=0,b=0;for(let k=0;k<62;k++){a+=E[k][0]*s.d[k];b+=E[k][1]*s.d[k]}const v=(a*a+b*b)/en/62;if(!best||v>best.v)best={v,pci:3*s.n1+h.r,half:s.h,dx,f:q.f,t:tp,pss:q.m}}}}}return best}
+// MIB: the public broadcast block every phone reads first (bandwidth, antenna ports, frame number)
+function gold(ci,n){const x1=new Uint8Array(1600+n+31),x2=new Uint8Array(1600+n+31);x1[0]=1;for(let i=0;i<31;i++)x2[i]=Math.floor(ci/2**i)%2;for(let i=0;i+31<x1.length;i++){x1[i+31]=x1[i+3]^x1[i];x2[i+31]=x2[i+3]^x2[i+2]^x2[i+1]^x2[i]}return Array.from({length:n},(_,i)=>x1[i+1600]^x2[i+1600])}
+const PERM=[1,17,9,25,5,21,13,29,3,19,11,27,7,23,15,31,0,16,8,24,4,20,12,28,2,18,10,26,6,22,14,30];const RM=[];for(let s=0;s<3;s++)for(const c of PERM)for(let r=0;r<2;r++){const i=r*32+c-24;if(i>=0)RM.push([s,i])}
+const G=[0o133,0o171,0o165],par=x=>{let p=0;while(x){p^=x&1;x>>=1}return p};
+function viterbi(L){const n=40,R=3,pm0=new Float64Array(64);let pm=pm0;const tr=[];for(let t=0;t<n*R;t++){const q=new Float64Array(64).fill(-1e18),b=new Uint8Array(64);for(let s=0;s<64;s++)for(const u of[0,1]){const reg=u<<6|s,ns=reg>>1;let m=pm[s];for(let j=0;j<3;j++)m+=par(reg&G[j])?-L[j][t%n]:L[j][t%n];if(m>q[ns]){q[ns]=m;b[ns]=s&1}}pm=q;tr.push(b)}let s=pm.indexOf(Math.max(...pm));const o=new Array(n);for(let t=n*R-1;t>=n;t--){if(t<2*n)o[t-n]=s>>5;s=(s<<1&63)|tr[t][s]}return o}
+function crc16(a){let c=0;for(const b of a){const f=(c>>15&1)^b;c=(c<<1)&0xffff;if(f)c^=0x1021}return c}
+const KP=Array.from({length:72},(_,i)=>i<36?i-36:i-35);
+function mib(x,tp,f0,pci,dx,dft72){const CP0=1250/15,S1=LS+75,t0=dx==='FDD'?tp+LS+CP0:tp-(3*LS+150+CP0)-6*S1;const Y=[0,1,2,3,4].map(l=>dft72(x,t0+l*S1,f0));if(!Y[0]||!Y[1]||!Y[2]||!Y[3])return null;const vs=pci%6;
+ const est=(l,v)=>{if(!Y[l])return null;const c=gold(1024*(7*2+l+1)*(2*pci+1)+2*pci+1,2*116),p=[];for(let m=0;m<12;m++){const k=6*m+(v+vs)%6,a=(1-2*c[2*(m+104)])*Math.SQRT1_2,b=(1-2*c[2*(m+104)+1])*Math.SQRT1_2,y=Y[l][k];p.push([k,y[0]*a+y[1]*b,y[1]*a-y[0]*b])}return Array.from({length:72},(_,k)=>{let i=0;while(i<10&&p[i+1][0]<k)i++;const w=(k-p[i][0])/6,W=Math.max(-.5,Math.min(1.5,w));return[p[i][1]*(1-W)+p[i+1][1]*W,p[i][2]*(1-W)+p[i+1][2]*W]})};
+ const H={0:[est(0,0),est(4,3)],1:[est(0,3),est(4,0)],2:[est(1,3),null],3:[est(1,0),null]};let ra=0,rb=0;if(H[0][1])for(let k=0;k<72;k++)for(const q of[0,1]){const a=H[q][0][k],b=H[q][1][k];ra+=b[0]*a[0]+b[1]*a[1];rb+=b[1]*a[0]-b[0]*a[1]}const rate=Math.atan2(rb,ra)/4;
+ const h=(q,l,k)=>{const a=H[q][0][k],b=H[q][1]?.[k],l0=q<2?0:1,th=rate*(l-l0);let r=a[0],i=a[1];if(b){const c=Math.cos(4*rate),s=Math.sin(4*rate),br=b[0]*c+b[1]*s,bi=b[1]*c-b[0]*s,w=l/4;r=a[0]*(1-w)+br*w;i=a[1]*(1-w)+bi*w}return[r*Math.cos(th)-i*Math.sin(th),r*Math.sin(th)+i*Math.cos(th)]};
+ const re=[];for(let l=0;l<4;l++)for(let k=0;k<72;k++)if(l>1||k%3!==pci%3)re.push([l,k]);const C=gold(pci,1920);
+ for(const[np,mask]of[[2,0xffff],[1,0],[4,0x5555]]){const d=[];if(np===1)for(const[l,k]of re){const y=Y[l][k],a=h(0,l,k);d.push(y[0]*a[0]+y[1]*a[1],y[1]*a[0]-y[0]*a[1])}else for(let i=0;i<240;i+=2){const[p,q]=np===2?[0,1]:i%4?[1,3]:[0,2];const[l,k]=re[i],[l2,k2]=re[i+1],y=Y[l][k],z=Y[l2][k2],a=h(p,l,k),b=h(q,l,k);
+   d.push(a[0]*y[0]+a[1]*y[1]+b[0]*z[0]+b[1]*z[1], a[0]*y[1]-a[1]*y[0]+b[1]*z[0]-b[0]*z[1], a[0]*z[0]+a[1]*z[1]-(b[0]*y[0]+b[1]*y[1]), a[0]*z[1]-a[1]*z[0]-(b[1]*y[0]-b[0]*y[1]))}
+  for(let g=0;g<4;g++){const L=[new Float64Array(40),new Float64Array(40),new Float64Array(40)];d.forEach((v,i)=>{const[s,j]=RM[i%120];L[s][j]+=C[480*g+i]?-v:v});const o=viterbi(L),r=parseInt(o.slice(24).join(''),2);if((crc16(o.slice(0,24))^mask)===r){const n=(a,b)=>parseInt(o.slice(a,b).join(''),2),bw=[1.4,3,5,10,15,20][n(0,3)];if(bw)return{bw,ports:np,sfn:n(6,14)*4+g,spare:o.slice(14).join(''),phich:n(3,6)}}}}return null}
+
+const dft72=(x,t,f)=>dft(x,t,f,KP);
+
+self.onmessage=({data:{id,F,gain,span,buf}})=>{const x=load(new Int8Array(buf)),out=[];for(const q of search(x,span)){const i=ident(x,q);if(!i||i.v<.25)continue;
+ const t=Math.round(q.t*8),e0=Math.max(0,Math.min(x.n-1066,t));let e=0;slice(x,Math.round(q.off/BIN));const c=energy();e=(c[q.t+Ls]-c[q.t])/Ls;
+ out.push({mhz:F+i.f/1e6,pci:i.pci,dx:i.dx,sss:i.v,db:10*Math.log10(e*q.m+1e-9)-gain,mib:mib(x,i.t,i.f,i.pci,i.dx,dft72)})}self.postMessage({id,F,out})}}
+const LTE_SCAN=[1846,1854,1862,1870,1876,...[0,1,2,3,4,5,6].map(i=>2112+8*i),2166,...Array.from({length:12},(_,i)=>2304+8*i),...Array.from({length:24},(_,i)=>2504+8*i)];
+const lteBand=(m,dx)=>dx==="TDD"?(m<2410?"B40":"B41"):m<1890?"B3":m<2180?"B1":"B7";
+// A cell counts after a CRC-checked MIB plus a second sighting. Without a MIB it is listed as unconfirmed after 3 sightings.
+class CellBook{constructor(){this.c=new Map()}
+ add(r){const m=Math.round(r.mhz*10)/10,k=m.toFixed(1)+"|"+r.pci+"|"+r.dx;let c=this.c.get(k);if(!c)this.c.set(k,c={mhz:m,pci:r.pci,dx:r.dx,band:lteBand(m,r.dx),seen:0,mibs:0,votes:{},db:[]});
+  if(r.sss>.3||r.mib)c.seen++;c.db.push(r.db);if(c.db.length>15)c.db.shift();if(r.mib){c.mibs++;const v=r.mib.bw+"|"+r.mib.ports;c.votes[v]=(c.votes[v]||0)+1;c.sfn=r.mib.sfn;[c.bw,c.ports]=Object.entries(c.votes).sort((a,b)=>b[1]-a[1])[0][0].split("|").map(Number)}
+  const was=c.ok;c.ok=c.mibs>=2||c.mibs>=1&&c.seen>=2;return c.ok&&!was?c:null}
+ list(){return[...this.c.values()].filter(c=>c.ok||c.seen>=3).map(c=>({...c,p:median(c.db)})).sort((a,b)=>b.ok-a.ok||b.p-a.p)}
+ carriers(){const o={};for(const c of this.c.values())if(c.seen>=1)o[c.mhz]=(o[c.mhz]??true)&&!!c.ok;return Object.entries(o).map(([m,ok])=>({m:+m,ok})).sort((a,b)=>a.ok-b.ok)}}
+// Alternates a sweep of the phone bands with longer listening on carriers where something was seen.
+async function lteRun(radio,pool,stop,onCell,onUpdate,book=new CellBook()){const quiet=new Set();let id=0,caps=0,sweep=0;const inq=new Set(),free=[...pool.keys()];let wake=null;
+ pool.forEach((w,i)=>{w.onmessage=({data})=>{free.push(i);for(const r of data.out){const c=book.add(r);if(c)onCell(c)}wake?.()}});
+ const visit=async(F,n,span)=>{const g=F<1900?56:50;await radio.setGain(g);await radio.cmd("FREQ "+F);const lv=[];for(let k=0;k<n&&!stop();k++){let b=null;for(let t=0;!b;t++)try{b=await radio.capture()}catch(e){if(e.message!=="CRC"||t>11)throw e;radio.lost=(radio.lost||0)+1;await radio.sync()}
+   caps++;lv.push(level(b));while(!free.length&&!stop())await new Promise(r=>{wake=r;setTimeout(r,500)});if(stop())return;wake=null;const i=free.pop(),c=b.slice().buffer;pool[i].postMessage({id:id++,F,gain:g,span,buf:c},[c])}
+  return median(lv)};
+ while(!stop()){for(const F of LTE_SCAN){if(stop())break;if(quiet.has(F)&&sweep%4)continue;const l=await visit(F,sweep?3:4,5);if(l<0)quiet.add(F);else quiet.delete(F);onUpdate(book,{F,caps,sweep})}
+  for(const{m,ok}of book.carriers()){if(stop())break;await visit(Math.round(m),ok?10:30,1);onUpdate(book,{F:Math.round(m),caps,sweep})}sweep++}
+ return book}
+
+
+const unhex=s=>Uint8Array.from(s.match(/../g)||[],x=>parseInt(x,16));
+const text=b=>{let e=b.length;while(e&&(b[e-1]===0||b[e-1]===32))e--;const z=b.subarray(0,e).indexOf(0);return new TextDecoder().decode(z>=0?b.subarray(0,z):b.subarray(0,e)).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"")};
+const UA=["غير محدد","طائرة ثابتة الجناح","مروحية أو متعددة المراوح","جايروبلين","هجين VTOL","أورنيثوبتر","طائرة شراعية","طائرة ورقية","بالون حر","بالون مربوط","منطاد","مظلة","صاروخ","طائرة مربوطة","عائق أرضي","أخرى"],ST=["غير معلن","على الأرض","في الجو","طوارئ","خلل في النظام"];
+// ASTM F3411 messages, 25 bytes each. Adds what it finds to d and returns true if the message was understood.
+function ridMessage(m,d){if(m.length<25)return false;const v=new DataView(m.buffer,m.byteOffset,25),t=m[0]>>4;
+ if(t===0){const id=text(m.subarray(2,22)),k=m[1]>>4;if(!id||!k)return true;const s=k===3||k===4?Array.from(m.subarray(2,22),x=>x.toString(16).padStart(2,"0")).join(""):id;if(!d.id||k===1){d.id=s;d.idType=k}d.ua=UA[m[1]&15];return true}
+ if(t===1){const f=m[1],lat=v.getInt32(5,true)/1e7,lon=v.getInt32(9,true)/1e7,alt=o=>{const r=v.getUint16(o,true);return r?r*.5-1000:null};d.status=ST[f>>4]??"؟";
+  if((lat||lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){d.lat=lat;d.lon=lon}else d.lat=d.lon=null;const dir=m[2]+(f&2?180:0);d.dir=dir<=360?dir:null;
+  d.speed=m[3]===255?null:f&1?m[3]*.75+63.75:m[3]*.25;const vs=v.getInt8(4)*.5;d.vs=Math.abs(vs)>=63?null:vs;d.alt=alt(15)??alt(13);d.height=alt(17);d.heightType=f&4?"فوق الأرض":"فوق الإقلاع";return true}
+ if(t===3){d.desc=text(m.subarray(2,25));return true}
+ return t===2||t===4||t===5}
+function ridPayload(p,d){if(p[0]>>4!==15)return ridMessage(p,d);if(p[1]!==25||!p[2]||p[2]>9)return false;let ok=false;for(let i=0;i<p[2]&&3+25*(i+1)<=p.length;i++)ok=ridMessage(p.subarray(3+25*i,28+25*i),d)||ok;return ok}
+function parseAd(b){const r={uuids:[],svc:{},mfr:null,name:""};for(let i=0;i+1<b.length&&b[i];i+=b[i]+1){const t=b[i+1],v=b.subarray(i+2,Math.min(b.length,i+1+b[i]));if(t===8||t===9)r.name=text(v);else if(t===2||t===3)for(let k=0;k+1<v.length;k+=2)r.uuids.push(v[k]|v[k+1]<<8);else if(t===0x16&&v.length>=2)r.svc[v[0]|v[1]<<8]=v.subarray(2);else if(t===0xff&&v.length>=2)r.mfr={id:v[0]|v[1]<<8,d:v.subarray(2)}}return r}
+function classify(a){const has=u=>a.uuids.includes(u)||a.svc[u]!==undefined,m=a.mfr;
+ if(m?.id===0x4c){const t=m.d[0];if(t===0x12)return m.d[1]===0x19?{k:"جهاز تتبع Find My بعيد عن صاحبه (مثل AirTag)",w:1}:{k:"جهاز Apple ضمن Find My"};if(t===2)return{k:"منارة iBeacon"};if(t===7)return{k:"سماعة AirPods أو Beats"};return{k:"جهاز Apple"}}
+ if(has(0xfd5a))return{k:"جهاز تتبع Samsung SmartTag",w:1};if(has(0xfeed)||has(0xfeec)||has(0xfd84))return{k:"جهاز تتبع Tile",w:1};if(has(0xfcb2))return{k:"جهاز تتبع بعيد عن صاحبه",w:1};
+ if(has(0xfe2c))return{k:"ملحق Google Fast Pair"};if(has(0xfeaa))return{k:"منارة Eddystone أو متتبع Google"};if(has(0x180d))return{k:"حساس نبض"};if(has(0x1812))return{k:"لوحة مفاتيح أو ماوس أو يد تحكم"};if(has(0xfe95))return{k:"جهاز Xiaomi"};if(has(0xfef3)||has(0xfe9f)||m?.id===0xe0)return{k:"جهاز Android أو Google"};if(m?.id===0x75)return{k:"جهاز Samsung"};if(m?.id===6)return{k:"جهاز Windows"};return{k:"غير معروف"}}
+class Book{constructor(){this.drones=new Map();this.ble=new Map();this.stat=null;this.fw=null}
+ drone(mac,rssi,via,p,now){const e=this.drones.get(mac),d=e||{mac,first:now,n:0,via:new Set()};if(!ridPayload(p,d))return null;d.rssi=rssi;d.last=now;d.n++;d.via.add(via);
+  if(d.id)for(const[k,o]of this.drones)if(k!==mac&&o.id===d.id){d.n+=o.n;d.first=Math.min(d.first,o.first);o.via.forEach(x=>d.via.add(x));this.drones.delete(k)}
+  this.drones.set(mac,d);return e?null:d}
+ line(l,now){const f=l.trim().split(" ");if(f[0]==="#"){if(f[1]==="drone-detector")this.fw=l.slice(2);return{info:l.slice(2)}}
+  if(f[0]==="S"&&f.length>=6){this.stat={sec:+f[1],ch:+f[2],ble:+f[3],wifi:+f[4],drop:+f[5]};return{}}
+  if(f[0]==="W"&&f.length===7&&/^[0-9a-f]{12}$/.test(f[1])){const n=this.drone(f[1],+f[2],{B:"Wi‑Fi",N:"Wi‑Fi NAN",T:"اختبار",U:"اختبار NAN"}[f[4]]||"Wi‑Fi",unhex(f[6]),now);return n?{drone:n}:{}}
+  if(f[0]==="B"&&f.length>=5&&/^[0-9a-f]{12}$/.test(f[1])){const a=parseAd(unhex(f[5]||"")),r=a.svc[0xfffa];if(r&&r[0]===0x0d&&r.length>=27){const n=this.drone(f[1],+f[2],f[4]==="3"?"Bluetooth بعيد المدى":"Bluetooth",r.subarray(2),now);return n?{drone:n}:{}}
+   const o=this.ble.get(f[1]),c=classify(a),b=o||{mac:f[1],n:0,first:now,rssi:+f[2]};b.n++;b.last=now;b.rssi+=.4*(+f[2]-b.rssi);if(a.name)b.name=a.name;if(!b.k||c.k!=="غير معروف"){b.k=c.k;b.w=c.w}this.ble.set(f[1],b);return o?{}:{dev:b}}
+  return null}
+ prune(now){for(const[k,b]of this.ble)if(now-b.last>20000)this.ble.delete(k)}}
+
+// ---- station: one connection, two firmwares ----
+const nap=ms=>new Promise(r=>setTimeout(r,ms));
+const SVY0=1848,SVY1=2844,SVYSTEP=12,CHUNKS=24; // 0.5 MHz chunks
+const BANDS=[{a:1842,b:1880,n:"أبراج جوال B3 (1800)",t:"cell"},{a:1880,b:1900,n:"هواتف منزلية DECT",t:"other"},{a:1900,b:1920,n:"جوال أو DECT",t:"other"},{a:1920,b:1980,n:"إرسال الهواتف B1",t:"phone"},{a:1980,b:2110,n:"أقمار صناعية وخدمات ثابتة",t:"other"},{a:2110,b:2170,n:"أبراج جوال B1 (2100)",t:"cell"},{a:2170,b:2300,n:"أقمار صناعية وخدمات ثابتة",t:"other"},{a:2300,b:2400,n:"أبراج وهواتف B40 (2300)",t:"cell"},{a:2400,b:2484,n:"Wi‑Fi وBluetooth وZigbee",t:"ism"},{a:2484,b:2496,n:"أقمار صناعية",t:"other"},{a:2496,b:2690,n:"جوال 4G/5G (2600)",t:"cell"},{a:2690,b:2850,n:"رادارات مطارات وطقس",t:"other"}];
+class Station{
+ constructor(getPort,makePool,ui){Object.assign(this,{getPort,makePool,ui});this.mode=null;this.radio=null;this.stop=false;this.book=new Book();this.aps=new Map();this.cells=new CellBook();this.rf=[];this.spec=null;this.cycle=0;this.ble=new Map();this.narrow=new Map();this.b5=new Band5();this.g5=null;this.dec=new Map();this.cfg={gain:null,thr:null,avg:null,ignore:[]}}
+ async drop(){if(this.radio)await this.radio.close();this.radio=null;this.mode=null}
+ // Opens the port and asks who is there. Both firmwares answer within a fraction of a second.
+ async link(ms=15000){const end=Date.now()+ms;let why="لم أجد المنفذ",kicked=false;while(Date.now()<end){const port=await this.getPort();if(!port){await nap(300);continue}const r=new Radio(port);
+   try{await r.open()}catch(e){why=e.message;await nap(400);continue}
+   try{const e2=Date.now()+2500;let t=0;while(Date.now()<e2){if(Date.now()-t>500){t=Date.now();await r.send("\n?\nINFO")}let l;try{l=await r.line(250)}catch(e){if(r.dead)throw e;continue}const m=/drone-detector \d+ station/.test(l)?"det":/^\S*SDR \d+ burst/.test(l)?"sdr":null;if(m){this.radio=r;this.mode=m;return m}}why="اللوحة لا ترد. افصل كابل USB وأعد توصيله";if(!kicked){kicked=true;await this.pulse(r)}}catch(e){why=e.message}
+   await r.close();await nap(kicked===true?1500:400);if(kicked)kicked=1}throw Error(why)}
+ // Reset through the USB control lines. The Windows driver sends an RTS change only with the next DTR write, hence the repeats. It also brings the board back from download mode.
+ async pulse(r){try{const s=x=>r.port.setSignals(x),low={dataTerminalReady:false};await s({requestToSend:false});await s(low);await s({requestToSend:true});await s(low);await nap(120);await s({requestToSend:false});await s(low)}catch{}}
+ async to(want){for(let k=0;k<3;k++){if(!this.radio)await this.link();if(this.mode===want)return;const r=this.radio;
+   if(want==="sdr"){await r.send("\nM");const e=Date.now()+700;try{while(Date.now()<e)if(/^# sdr/.test(await r.line(e-Date.now())))break}catch{}await this.drop();await nap(2200)}
+   else{try{await r.send("RELEASE");await nap(50);await this.pulse(r)}catch{}await this.drop();await nap(1500)}
+   await this.link()}if(this.mode!==want)throw Error("تعذّر تبديل وضع اللوحة")}
+ // Wi-Fi access points, Bluetooth and drones
+ detLine(l,now){const f=l.split(" ");if(f[0]==="A"&&f.length>=5&&/^[0-9a-f]{12}$/.test(f[1])){const o=this.aps.get(f[1])||{mac:f[1],n:0,rssi:+f[2]};o.n++;o.rssi+=.4*(+f[2]-o.rssi);o.ch=+f[3];o.sec=f[4]==="1";o.ssid=text(unhex(f[5]||""))||o.ssid||"";o.last=now;this.aps.set(f[1],o);return}
+  const e=this.book.line(l,now);if(e?.drone)this.ui.event("drone","درون: "+(e.drone.id||e.drone.mac))}
+ async listen(sec){await this.to("det");this.book.ble.clear();const end=Date.now()+sec*1e3;let t=0;while(Date.now()<end&&!this.stop){let l;try{l=await this.radio.line(1500)}catch(e){if(this.radio.dead)throw e;continue}this.detLine(l,Date.now());if(Date.now()-t>700){t=Date.now();this.ui.update(this)}}
+  for(const[k,a]of this.aps)if(Date.now()-a.last>9e5)this.aps.delete(k)}
+ // Power from 1842 to 2694 MHz in 0.5 MHz chunks
+ async survey(){const r=this.radio;await r.setGain(50);const s={f:[],avg:[],max:[]};for(let F=SVY0;F<=SVY1&&!this.stop;F+=SVYSTEP){await r.cmd("FREQ "+F);const acc=[],P=[];for(const d of[0,0,1,3]){if(d)await r.cmd("FREQ "+(F+d));let b=null;for(let t=0;!b;t++)try{b=await r.capture()}catch(e){if(e.message!=="CRC"||t>11)throw e;await r.sync()}const p=spectrum(b).p;P.push(p);acc.push(surveyChunks(p,d))}
+   for(const h of carriers(F,P)){const k=h.rf.toFixed(2),o=this.narrow.get(k)||{rf:h.rf,r:h.r,n:0};if(o.cyc!==this.cycle){o.n++;o.db=0}o.cyc=this.cycle;o.db=Math.max(o.db,h.db);o.last=Date.now();if(!this.narrow.has(k))this.ui.event("narrow",`إشارة ثابتة عند ${h.rf.toFixed(3)} MHz`);this.narrow.set(k,o)}
+   for(let c=0;c<CHUNKS;c++){const v=acc.map(a=>a[c]).filter(x=>x!==null);s.f.push(F-6+(c+.5)*.5);s.avg.push(median(v));s.max.push(Math.max(...v))}this.ui.partial?.(s)}
+  if(!this.stop)this.spec=surveyBands(s)}
+ // 433 MHz remotes and sensors, continuous
+ async bursts(sec){const r=this.radio;await r.setGain(66);const d=new Detector(.0005,10),f=new BurstFinder(),end=Date.now()+sec*1e3;let next=0,n=0;await r.startSpec();try{while(Date.now()<end&&!this.stop){const q=await r.specFrame();if(!q)continue;if(++n%8===0)await nap(0);if(!d.base&&Date.now()<next)continue;next=Date.now()+50;const z=d.feed(q.p,7);if(z.learning!==undefined)continue;const e=f.feed(z,q.t0,q.t1);if(!e||(e.mhz>434.58&&e.mhz<434.74&&e.db<13)||e.db<9)continue;
+    const x={at:Date.now(),mhz:e.mhz,ms:e.ms,db:e.db,k:e.tpms?"يشبه حساس إطارات TPMS":e.ms>40?"ريموت أو مفتاح":"إشارة قصيرة"};this.rf.unshift(x);this.rf.length=Math.min(this.rf.length,50);this.ui.event("rf",`${x.k}: ${x.mhz.toFixed(3)} MHz`);this.ui.update(this)}}finally{await r.stopStream()}}
+ // 5 GHz Wi-Fi activity. The baseline is from the first cycle, so only a rise above it shows.
+ async five(){const r=this.radio;await r.setGain(75);this.b5.win=[];let need=3;while(need&&!this.stop){const s=await r.sweep5(()=>this.stop);if(!s)return;const q=this.b5.feed(s);if(q.g){this.g5={...q,at:Date.now()};for(const g of q.g)if(g.hit)this.ui.event("g5","نشاط Wi‑Fi 5GHz في القنوات "+g.n)}if(q.learning===undefined)need--}}
+ async lte(sec){const pool=this.makePool(),end=Date.now()+sec*1e3;try{await this.radio.cmd("CAPPHASE RANDOM");await lteRun(this.radio,pool.w,()=>this.stop||Date.now()>end,c=>this.ui.event("lte",`خلية LTE ${c.pci} على ${c.mhz.toFixed(1)} MHz`),()=>this.ui.update(this),this.cells);await this.radio.cmd("CAPPHASE OFF")}finally{pool.end()}}
+ // Stays on one frequency (MHz) or one system until stopped.
+ async aim(what){this.stop=false;this.cycle=1;try{
+   if(what==="det"){this.ui.step("det");while(!this.stop)await this.listen(60);return}
+   const plan=typeof what==="number"?aimPlan(what):null,rec=what?.rec?what:null;if(plan?.error)throw Error(plan.error);
+   this.ui.step("swap");await this.to("sdr");const i=await this.radio.setup(50);if(!i.startsWith("S3"))throw Error("فيرموير غير متوقع");
+   if(plan)await this.focus(plan);else if(rec){this.ui.step("rec");const q=await this.record(rec.rec,rec.sec,x=>this.ui.recording?.(x));this.ui.recorded?.(q)}else{this.ui.step(what);while(!this.stop){if(what==="five")await this.five();else if(what==="rf")await this.bursts(1e6);else if(what==="lte")await this.lte(1e6);else if(what==="code"||what==="tpms")await this.decode433(what);else throw Error("هدف غير معروف");this.ui.update(this)}}
+   }finally{this.ui.step("back");try{await this.to("det")}catch{}this.ui.step(null);try{await this.drop()}catch{}}}
+ async grab(F){await this.radio.cmd("FREQ "+F);for(let t=0;;t++)try{return await this.radio.capture()}catch(e){if(e.message!=="CRC"||t>11)throw e;await this.radio.sync()}}
+ async focus(plan){const r=this.radio,cfg=this.cfg;plan.cfg=cfg;let set=cfg.gain,ref=null;await r.setGain(set??plan.gain);const quiet=async()=>{const v=[];for(const F of plan.tunes[0].F<2210?[1900,1910,1990]:[2230,2250,2700])v.push(floorOf(spectrum(await this.grab(F)).p));ref=Math.min(...v)};await quiet();
+   let w=new Watch(plan);while(!this.stop){if(cfg.gain!==set){set=cfg.gain;await r.setGain(set??plan.gain);await quiet();w=new Watch(plan)}if(cfg.reset){cfg.reset=false;w=new Watch(plan)}const ps=[];for(const t of plan.tunes){if(this.stop)return;ps.push(spectrum(await this.grab(t.F)).p)}const q=w.feed(aimFrame(plan,ps,ref));q.loud=!plan.main&&ps.every(p=>floorOf(p)>ref*4);for(const s of q.fresh)this.ui.event("aim",`إشارة عند ${s.f.toFixed(3)} MHz، +${s.db.toFixed(0)} dB`);this.ui.focus?.(plan,q)}}
+ async run({det=30,rf=30,lte=60,once=false}={}){this.stop=false;this.fails=0;const sdr=async()=>{await this.to("sdr");const i=await this.radio.setup(50);if(!i.startsWith("S3"))throw Error("فيرموير غير متوقع")};try{while(!this.stop){this.cycle++;const step=async(k,f)=>{if(this.stop)return;this.ui.step(k);
+    // One failed step (lost USB data, a pulled cable) must not end the scan: reconnect and go on with the next one.
+    try{if(k!=="det"&&k!=="swap"&&(!this.radio||this.radio.dead||this.mode!=="sdr"))await sdr();await f();this.fails=0}catch(e){if(this.stop)return;if(++this.fails>3)throw e;this.ui.event("skip","تخطّى خطوة بسبب: "+(e.message==="CRC"?"بيانات ناقصة من USB":e.message));await this.drop();await nap(600)}this.ui.update(this)};
+   await step("det",()=>this.listen(det));await step("swap",sdr);
+   await step("survey",()=>this.survey());await step("five",()=>this.five());await step("rf",()=>this.bursts(rf));await step("lte",()=>this.lte(lte));if(!this.stop||this.mode==="sdr"){this.ui.step("back");await this.to("det")}if(once)break}}finally{this.ui.step(null);try{await this.drop()}catch{}}}}
+// d = MHz this capture was tuned above the chunk grid; chunks outside its clean range are null
+function surveyChunks(p,d=0){const o=[];for(let c=0;c<CHUNKS;c++){const a=c*32-384-d*64;if(a<-448){o.push(null);continue}const v=[];for(let k=0;k<32;k++)v.push(p[((a+k)+NFFT)%NFFT]);o.push(10*Math.log10(median(v)+1e-9))}return o}
+// The mixer hears several ranges at once: RF = F*k/5 (F < 2210) or F*k/6. When the tuning moves by d, a signal moves by d*k/5 or d*k/6,
+// so captures at F, F, F+1, F+3 tell which range a steady narrow signal is really in.
+const RATIOS=[1,2,3,5,6,11,13];
+function peaksOf(ps){const p=new Float64Array(NFFT),o=[];for(let i=0;i<NFFT;i++)p[i]=Math.min(...ps.map(q=>q[i]));for(let c=-470;c<=470;c++){if(Math.abs(c)<4)continue;const at=x=>p[((c+x)%NFFT+NFFT)%NFFT],v=at(0);if(v<at(1)||v<at(-1))continue;const nb=[];for(let x=-14;x<=14;x++)if(Math.abs(x)>3)nb.push(at(x));const db=10*Math.log10(v/median(nb));if(db<8)continue;const y=[-1,0,1].map(x=>Math.log(at(x))),q=y[0]-2*y[1]+y[2],z=q?(y[0]-y[2])/(2*q):0;o.push({f:(c+z)/64,db})}return o}
+function carriers(F,[a0,a1,b,c]){if(F<2210&&F+3>=2210)return[];const u=F<2210?5:6,A=peaksOf([a0,a1]),B=peaksOf([b]),C=peaksOf([c]),o=[];
+ for(const a of A){if(Math.abs(a.f)>7.3)continue;let best=null;for(const r of RATIOS){const f=d=>x=>Math.abs(x.f-(a.f-d*r/u)),n=(L,d)=>L.map(x=>[f(d)(x),x]).sort((m,k)=>m[0]-k[0])[0],q=n(B,1),w=n(C,3);if(!q||!w||q[0]>.025||w[0]>.025)continue;const e=q[0]+w[0];if(!best||e<best.e)best={e,r:r/u,rf:F*r/u+a.f,db:Math.min(a.db,q[1].db,w[1].db)}}
+  if(!best)continue;const main=F+a.f;if([best.rf,main].some(x=>Math.abs(x-Math.round(x/8)*8)<.05))continue; // the board's own clocks
+  if(A.some(x=>Math.abs(x.f+a.f)<.03&&x.db>a.db+3))continue; // mirror image of a stronger signal
+  o.push(best)}return o}
+// Compares each chunk with the quiet parts of the same receive path and sums it up per band.
+function surveyBands(s){const q=(a,x)=>a.slice().sort((m,n)=>m-n)[Math.floor(a.length*x)],path=f=>f<2210?0:1,fl=[0,1].map(i=>q(s.avg.filter((_,k)=>path(s.f[k])===i),.2)),fm=[0,1].map(i=>q(s.max.filter((_,k)=>path(s.f[k])===i),.2));
+ const rel=s.avg.map((v,k)=>v-fl[path(s.f[k])]),relm=s.max.map((v,k)=>v-fm[path(s.f[k])]);
+ const bands=BANDS.map(b=>{const i=s.f.map((f,k)=>k).filter(k=>s.f[k]>=b.a&&s.f[k]<b.b),use=b.t==="ism"||b.t==="phone"?relm:rel,on=i.filter(k=>use[k]>6);return{...b,peak:i.map(k=>use[k]).sort((x,y)=>y-x)[1],occ:on.length/i.length,at:s.f[i.reduce((m,k)=>use[k]>use[m]?k:m,i[0])]}});return{f:s.f,rel,relm,bands}}
+
+// ---- aiming at one frequency ----
+const REACH=[{a:1842,b:2850,k:0,s:"مثبت على هذه اللوحة"},{a:368.5,b:475,k:1,s:"غير مثبت هنا، ويحتاج هوائيًا مناسبًا"},{a:737,b:950,k:2,s:"غير مثبت هنا، ويحتاج هوائيًا مناسبًا"},{a:1105.5,b:1425,k:3,s:"غير مثبت هنا، ويحتاج هوائيًا مناسبًا"},{a:4790,b:6170,k:13,s:"ضعيف. ثبت النشاط بين 5170 و5330 فقط ومن مصدر قريب"}];
+const SPAN=256; // half the view in bins of 1/64 MHz, so 4 MHz to each side
+function aimPlan(rf){const z=REACH.find(x=>rf>=x.a&&rf<=x.b);if(!z)return{error:`اللوحة لا تصل إلى ${rf} MHz. المتاح: ${REACH.map(x=>Math.ceil(x.a)+"–"+x.b).sort((a,b)=>parseInt(a)-parseInt(b)).join("، ")}`};
+ if(!z.k){const F=Math.max(1842,Math.min(2850,Math.round(rf)-3<1842?Math.round(rf)+3:Math.round(rf)-3));return{rf,main:true,gain:50,note:z.s,tunes:[{F,c:F}]}}
+ // Other ranges come in through a mixer harmonic together with the strong main range. Several tunings that all
+ // contain the target are compared, and only what stays at the same true frequency is kept.
+ const tunes=[];for(const u of[5,6])for(const off of[-2.7,-1,1,2.7]){const F=Math.round((rf+off)*u/z.k);if(u===5?F<1842||F>2209:F<2210||F>2850)continue;const c=F*z.k/u;if(Math.abs(c-rf)<3.3&&!tunes.some(t=>t.F===F))tunes.push({F,c})}
+ return tunes.length<2?{error:"لا يوجد توليف موثوق لهذا التردد"}:{rf,main:false,gain:z.k===13?75:66,note:z.s,tunes}}
+const floorOf=p=>{const v=[];for(let c=-448;c<448;c++)if(Math.abs(c)>6)v.push(p[(c+NFFT)%NFFT]);v.sort((a,b)=>a-b);return v[Math.floor(v.length*.3)]};
+// dB above the floor for each bin of the view
+function aimFrame(plan,ps,ref=null){const n=2*SPAN,o=new Float64Array(n).fill(Infinity);plan.tunes.forEach((t,j)=>{const p=ps[j],own=floorOf(p),fl=plan.main&&ref!==null&&own>ref*5?ref:own,c0=Math.round((plan.rf-t.c)*64);for(let i=0;i<n;i++){const c=c0+i-SPAN;if(Math.abs(c)<5||Math.abs(c)>490)continue;const at=x=>p[((c+x)%NFFT+NFFT)%NFFT],v=10*Math.log10((plan.main?at(0):Math.max(at(-1),at(0),at(1)))/fl);if(v<o[i])o[i]=v}});
+ for(let i=0;i<n;i++)if(o[i]===Infinity)o[i]=i?o[i-1]:0;if(!plan.main){const m=median(o);for(let i=0;i<n;i++)o[i]-=m}return o}
+// Keeps a short average and the highest value, and reports signals.
+class Watch{constructor(plan){this.plan=plan;this.h=[];this.seen=new Map();this.n=0}
+ feed(v){this.n++;this.h.push(v);const X=this.plan.cfg||{},L=X.avg||(this.plan.main?4:6),T0=X.thr||7;while(this.h.length>L+1)this.h.shift();if(this.h.length>L)this.h.shift();const n=v.length,avg=new Float64Array(n);for(const x of this.h)for(let i=0;i<n;i++)avg[i]+=x[i]/this.h.length;this.max??=new Float64Array(n).fill(-99);for(let i=0;i<n;i++)this.max[i]=Math.max(this.max[i],v[i]);
+  const find=(a,thr)=>{const o=[];let s=-1,gap=0,last=0;for(let i=0;i<=n;i++){if(i<n&&a[i]>thr){if(s<0)s=i;last=i;gap=0}else if(s>=0&&(i===n||++gap>6)){let m=s;for(let k=s;k<=last;k++)if(a[k]>a[m])m=k;const f=this.plan.rf+(m-SPAN)/64,bw=(last-s+1)/64;if(!(X.ignore||[]).some(g=>Math.abs(g-f)<Math.max(.03,bw<.5?bw/2:0))&&!(this.plan.main&&bw<.12&&Math.abs(f-Math.round(f/8)*8)<.05))o.push({f,db:a[m],bw,at:Date.now()});s=-1}}return o};
+  const md=median(avg),mad=1.48*median(Array.from(avg,x=>Math.abs(x-md))),now=[...find(v,Math.max(14,T0)),...(this.h.length===L?find(avg,this.plan.main?T0:Math.max(T0,md+7*mad)):[])],fresh=[],need=this.plan.main?1:3;for(const s of now){let k=null;for(const[q,e]of this.seen)if(Math.abs(e.f-s.f)<Math.max(.06,e.bw/2,s.bw/2)){k=q;break}if(k===null){k=s.f;this.seen.set(k,{...s,n:0})}const e=this.seen.get(k);if(e.last!==this.n){e.n++;e.last=this.n;if(e.n===need)fresh.push(s)}e.at=s.at;if(s.db>e.db)e.db=s.db;if(s.bw>e.bw){e.bw=s.bw;e.f=s.f}}
+  while(this.seen.size>40)this.seen.delete([...this.seen].sort((a,b)=>a[1].at-b[1].at)[0][0]);return{v,avg,max:this.max,fresh,list:[...this.seen.values()].filter(e=>e.n>=need).sort((a,b)=>b.at-a.at||b.db-a.db),n:this.n}}}
+
+// ---- signal analyser: works on interleaved int8 I/Q ----
+const quant=(a,q)=>{const b=Float64Array.from(a).sort();return b[Math.min(b.length-1,Math.floor(b.length*q))]};
+// Finds separate transmissions in a recording. Positions are in samples.
+function findBursts(iq,fs){const B=32,n=iq.length>>1,m=Math.floor(n/B),p=new Float64Array(m);for(let k=0;k<m;k++){let s=0;for(let i=k*B*2;i<(k+1)*B*2;i++)s+=iq[i]*iq[i];p[k]=s/B}
+ if(!m)return{p,B,floor:0,bursts:[]};const floor=Math.max(quant(p,.1),.02),gap=Math.round(.006*fs/B),o=[];let s=-1,last=0;for(let k=0;k<=m;k++){if(k<m&&p[k]>floor*3.5){if(s<0)s=k;last=k}else if(s>=0&&(k===m||k-last>gap)){if(last-s>=2){let pk=0;for(let j=s;j<=last;j++)pk=Math.max(pk,p[j]);o.push({a:Math.max(0,s-1)*B,b:Math.min(n,(last+2)*B),db:10*Math.log10(pk/floor)})}s=-1}}
+ return{p,B,floor,bursts:o}}
+function avgSpec(iq,a,b,N=2048){const P=new Float64Array(N),n=b-a,segs=Math.max(1,Math.min(64,Math.floor(n/N)*2-1)),hop=segs>1?Math.floor((n-N)/(segs-1)):0;for(let s=0;s<segs;s++){const re=new Float64Array(N),im=new Float64Array(N),o=a+s*hop,L=Math.min(N,b-o);for(let i=0;i<L;i++){const w=.5-.5*Math.cos(2*Math.PI*i/L);re[i]=iq[2*(o+i)]*w;im[i]=iq[2*(o+i)+1]*w}fft(re,im);for(let i=0;i<N;i++)P[(i+N/2)%N]+=(re[i]**2+im[i]**2)/segs}return P}
+// Largest symbol time that explains all pulse lengths as whole multiples
+function symbolTime(r){const v=r.filter(x=>x>0);if(v.length<6)return null;const lo=quant(v,.1);let best=null;for(let T=lo*1.25;T>=lo*.3;T*=.985){let e=0,c=0;for(const x of v){const k=Math.round(x/T);if(k>12)continue;e+=k?Math.abs(x/T-k):.5;c++}e/=c||1;if(c>v.length*.7&&(!best||e<best.e*.72))best={T,e}}
+ if(!best||best.e>.17)return null;let s=0,k=0;for(const x of v){const m=Math.round(x/best.T);if(m&&m<13){s+=x;k+=m}}return s/k}
+function manchester(b){let best=null;for(const ph of[0,1]){let o="",bad=0;for(let i=ph;i+1<b.length;i+=2){if(b[i]===b[i+1]){bad++;o+="?"}else o+=b[i]==="1"?"1":"0"}const r=bad/(o.length||1);if(!best||r<best.r)best={r,bits:o}}return best&&best.bits.length>=12&&best.r<.06?best.bits.replace(/^\?+|\?+$/g,""):null}
+function analyseBurst(iq,fs,a,b,floor=Infinity){if(b-a>131072)b=a+131072;const P=avgSpec(iq,a,b),N=P.length,nf=Math.min(median(P),floor*.56*Math.min(N,b-a)), // a signal wider than the recording lifts the median, so the quiet level outside the burst counts too
+ q=Array.from(P,v=>Math.max(0,v-nf*3)),tot=q.reduce((x,y)=>x+y,0);let pk=0;for(let i=0;i<N;i++)if(P[i]>P[pk])pk=i;let c=0,l=0,h=N-1;for(let i=0;i<N;i++){c+=q[i];if(c>tot*.005){l=i;break}}c=0;for(let i=N-1;i>=0;i--){c+=q[i];if(c>tot*.005){h=i;break}}
+ const hz=i=>(i-N/2)*fs/N,bw=Math.max(fs/N,(h-l+1)*fs/N),n=b-a;
+ const run=(fc,L)=>{const I=new Float64Array(n),Q=new Float64Array(n),env=new Float64Array(n),fr=new Float64Array(n),w=-2*Math.PI*fc/fs;let x=0,y=0,px=0,py=0;for(let i=0;i<n;i++){const u=iq[2*(a+i)],v=iq[2*(a+i)+1],co=Math.cos(w*i),s=Math.sin(w*i);I[i]=u*co-v*s;Q[i]=u*s+v*co;x+=I[i];y+=Q[i];if(i>=L){x-=I[i-L];y-=Q[i-L]}env[i]=Math.hypot(x,y)/L;fr[i]=Math.atan2(y*px-x*py,x*px+y*py)*fs/2/Math.PI;px=x;py=y}return{env,fr}};
+ let{env}=run(hz(pk),Math.min(12,Math.max(3,Math.round(fs/Math.max(bw,8e3)/2)))),wide=run((hz(l)+hz(h))/2,Math.min(12,Math.max(1,Math.round(fs/Math.max(bw,8e3)/2))));
+ const on=wide.env,hi=quant(on,.85);let s=0,e=n-1;while(s<e&&on[s]<hi*.5)s++;while(e>s&&on[e]<hi*.5)e--;const E=on.subarray(s,e+1),F=wide.fr.subarray(s,e+1),len=E.length,low=E.reduce((x,v)=>x+(v<hi*.4),0)/len,mean=E.reduce((x,v)=>x+v,0)/len,cv=Math.sqrt(E.reduce((x,v)=>x+(v-mean)**2,0)/len)/mean;
+ const r={a:a+s,b:a+e+1,ms:len/fs*1e3,f:hz(pk),bw,cv,low,env:E,fr:F,spec:P,kind:"unknown",runs:[],hi};
+ // frequency clusters (two-tone FSK). Plain pairwise clustering on lightly smoothed values.
+ const sm=new Float64Array(len);{let z=0;for(let i=0;i<len;i++){z+=F[i];if(i>=5)z-=F[i-5];sm[i]=z/Math.min(5,i+1)}}let m1=quant(sm,.1),m2=quant(sm,.9);for(let t=0;t<8;t++){let s1=0,c1=0,s2=0,c2=0;const mid=(m1+m2)/2;for(const v of sm)v<mid?(s1+=v,c1++):(s2+=v,c2++);if(c1)m1=s1/c1;if(c2)m2=s2/c2}
+ const mid=(m1+m2)/2,A=[],Bq=[];for(const v of sm)(v<mid?A:Bq).push(v);const md=x=>{const m=median(x);return[m,1.48*median(x.map(v=>Math.abs(v-m)))]},[c1,d1]=A.length>5?md(A):[0,1e9],[c2,d2]=Bq.length>5?md(Bq):[0,1e9],sep=(c2-c1)/Math.max(50,(d1+d2)/2),share=Math.min(A.length,Bq.length)/len;
+ const blk=[];for(let i=0;i+64<=len;i+=64){let z=0;for(let j=0;j<64;j++)z+=F[i+j];blk.push(z/64)}const fsd=blk.length>3?1.48*median(blk.map(v=>Math.abs(v-median(blk)))):1e9;
+ const bin=(v,th,hy)=>{const o=[];let lv=v[0]>th,c=0;for(const x of v){const k=lv?x>th-hy:x>th+hy;if(k===lv)c++;else{o.push([lv,c]);lv=k;c=1}}o.push([lv,c]);for(let i=1;i<o.length-1;)if(o[i][1]<5){o[i-1][1]+=o[i][1]+o[i+1][1];o.splice(i,2)}else i++;return o};
+ let line=0;for(let i=-4;i<=4;i++)line+=q[(pk+i+N)%N]/(tot||1); // share of the power in one narrow line; weak side lines do not make it a modulated signal
+ let R=null;if(low>.07&&bw>.3*fs&&line<.5)r.kind="DIGITAL"; // packets wider than the recording, such as Wi-Fi
+ else if(low>.07&&len>150){r.kind="OOK";R=bin(E,hi*.5,hi*.08)}else if(share>.12&&sep>5.5&&c2-c1>2500&&cv<.45){r.kind="FSK";r.dev=(c2-c1)/2;r.f=(hz(l)+hz(h))/2+(c1+c2)/2;R=bin(sm,(c1+c2)/2,(c2-c1)*.1)}
+ else if(line>.8||bw<2500||fsd<300&&cv<.3&&bw<6000)r.kind="CW";else if(cv<.33)r.kind=bw>70e3?"SPREAD":"FM";else r.kind="DIGITAL";
+ if(r.kind==="CW"){r.bw=Math.min(bw,3*fs/N);r.f=hz(pk)}
+ if(R){const us=1e6/fs;r.runs=R.map(([v,c])=>(v?1:-1)*c*us);const pos=r.runs.map(Math.abs);r.T=symbolTime(pos.slice(1,-1).length>5?pos.slice(1,-1):pos);if(r.kind==="OOK"){const d=pos.slice();if(d.length%2===0)d.pop();const f=decodeFrame(d);if(f){r.coding="PWM";r.bits=f.bits;r.T=f.T}}
+  if(!r.bits&&r.T){let z="";for(const x of r.runs)z+=(x>0?"1":"0").repeat(Math.min(64,Math.max(1,Math.round(Math.abs(x)/r.T))));const body=z.replace(/^1+(?=0)|^0+(?=1)/,m=>m.slice(-1));const k=manchester(z)||manchester(body);r.nrz=z;if(k){r.coding="Manchester";r.bits=k}else{r.coding="NRZ";r.bits=z}}
+  if(r.T)r.baud=1e6/r.T*(r.coding==="Manchester"?.5:1)}
+ // 64 to 69 pulse-width bits is the usual length of rolling-code keys. Their content is encrypted, so it is not shown.
+ if(r.coding==="PWM"&&r.bits.length>=64&&r.bits.length<=69){r.rolling=true;r.bits=null;r.runs=[]}
+ return r}
+function analyse(iq,fs){const g=findBursts(iq,fs);let list=g.bursts;const n=iq.length>>1;if(!list.length&&n>4096){const P=avgSpec(iq,0,Math.min(n,131072)),m=median(P);if(Math.max(...P)>m*25)list=[{a:0,b:Math.min(n,65536),db:10*Math.log10(Math.max(...P)/m),cont:true}]}
+ const pick=[...list].sort((x,y)=>y.db-x.db).slice(0,40).sort((x,y)=>x.a-y.a),out=pick.map(b=>({...analyseBurst(iq,fs,b.a,b.b,b.cont?Infinity:g.floor),db:b.db,cont:b.cont}));const rep=new Map();for(const r of out)if(r.bits)rep.set(r.bits,(rep.get(r.bits)||0)+1);for(const r of out)if(r.bits)r.rep=rep.get(r.bits);return{fs,n,level:g,total:list.length,bursts:out}}
+// ---- bit workshop ----
+const Bits={
+ parse(t){return t.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const h=/^0x|[2-9a-f]/i.test(l.replace(/^0x/i,m=>"0x"));const c=l.replace(/^0x/i,"").replace(/[\s:_-]/g,"");if(h){if(/[^0-9a-f]/i.test(c))throw Error("سطر غير مفهوم: "+l.slice(0,30));return[...c].map(x=>parseInt(x,16).toString(2).padStart(4,"0")).join("")}if(/[^01]/.test(c))throw Error("سطر غير مفهوم: "+l.slice(0,30));return c})},
+ invert:b=>b.replace(/./g,c=>c==="1"?"0":"1"),reverse:b=>[...b].reverse().join(""),lsb:b=>(b.match(/.{1,8}/g)||[]).map(x=>[...x].reverse().join("")).join(""),skip:b=>b.slice(1),
+ manch:b=>{const m=b.match(/../g)||[];return m.map(x=>x==="10"?"1":x==="01"?"0":"").join("")},diffm:b=>{let o="";for(let i=1;i+1<b.length;i+=2)o+=b[i]===b[i-1]?"1":"0";return o},nrzi:b=>{let o="";for(let i=1;i<b.length;i++)o+=b[i]===b[i-1]?"0":"1";return o},
+ bytes:b=>(b.match(/.{8}/g)||[]).map(x=>parseInt(x,2)),hex:b=>{const r=b.length%4,t=b.match(/.{4}/g)||[];return t.map(x=>parseInt(x,2).toString(16)).join("").replace(/..(?=.)/g,"$& ").toUpperCase()+(r?" +"+b.slice(-r):"")},ascii:b=>Bits.bytes(b).map(x=>x>31&&x<127?String.fromCharCode(x):".").join(""),
+ // For every bit position: does it change between frames?
+ diff(l){const n=Math.min(...l.map(x=>x.length));let o="";for(let i=0;i<n;i++)o+=l.every(x=>x[i]===l[0][i])?"=":"x";return o},
+ checks(l){const F=l.map(Bits.bytes).filter(b=>b.length>=3),out=[];if(!F.length||l.some(x=>x.length<24))return{out,chance:0};const rev=x=>{let r=0;for(let i=0;i<8;i++)r|=(x>>i&1)<<(7-i);return r},all=(k,f)=>F.every(b=>f(b.slice(0,-k),b.slice(-k)));
+  if(all(1,(d,c)=>(d.reduce((a,x)=>a+x,0)&255)===c[0]))out.push("مجموع البايتات (SUM‑8)");if(all(1,(d,c)=>d.reduce((a,x)=>a^x,0)===c[0]))out.push("XOR للبايتات");
+  const known=[7,0x31,0x1d,0x9b,0x2f,0xd5,0x39,0xa7,0x13],polys=F.length>1?Array.from({length:128},(_,i)=>2*i+1):known;let tried=2;
+  for(const p of polys)for(const init of[0,255])for(const ref of[0,1]){tried++;if(all(1,(d,c)=>{const v=crc8(ref?d.map(rev):d,d.length,p,init);return(ref?rev(v):v)===c[0]}))out.push(`CRC‑8، كثير الحدود 0x${p.toString(16).padStart(2,0)}، البداية 0x${init.toString(16)}${ref?"، معكوس":""}`)}
+  const c16=(d,p,c)=>{for(const x of d){c^=x<<8;for(let k=0;k<8;k++)c=c&0x8000?(c<<1^p)&0xffff:c<<1&0xffff}return c},r16=v=>rev(v&255)<<8|rev(v>>8);if(F.every(b=>b.length>=4))for(const p of[0x1021,0x8005,0x3d65,0x8bb7,0xc867,0x0589])for(const init of[0,0xffff])for(const ref of[0,1])for(const xo of[0,0xffff])for(const le of[0,1])if(all(2,(d,c)=>{const v=c16(ref?d.map(rev):d,p,init),w=(ref?r16(v):v)^xo;return w===(le?c[1]<<8|c[0]:c[0]<<8|c[1])}))out.push(`CRC‑16، كثير الحدود 0x${p.toString(16)}، البداية 0x${init.toString(16)}${ref?"، معكوس":""}${xo?"، XOR 0xffff":""}${le?"، البايت الأدنى أولًا":""}`);
+  return{out,chance:tried/256**F.length}}};
+// Tuning for the gap-free 250 kS/s stream: the wanted frequency must land 4 MHz above the tuned one.
+function streamPlan(rf){if(rf>=433&&rf<=434.8)return{rf,c:5*rf-4,mul:1.2,x:5,gain:57};const z=REACH.find(x=>rf>=x.a&&rf<=x.b);if(!z)return{error:aimPlan(rf).error};const o=[];for(const u of[5,6]){const k=z.k||u,c=(rf-4)*u/k;if(u===5?c>=1842.5&&c<2209:c>=2210.5&&c<=2850)o.push({rf,c,mul:u===5?1.2:1,x:1,gain:!z.k?50:z.k===13?75:66,busy:BANDS.some(b=>b.t==="cell"&&c+4>=b.a&&c+4<b.b)})}
+ if(!o.length)return{error:"لا يمكن التسجيل المتصل عند هذا التردد. اختر ترددًا أبعد قليلًا عن حافة النطاق"};return o.sort((a,b)=>a.busy-b.busy)[0]}
+Radio.prototype.streamAt=async function(p){const mhz=Math.round(p.c);await this.cmd("FOFS "+Math.round((p.c-mhz)*1000*p.mul));await this.cmd("FREQ "+mhz);const l=await this.cmd("IQS 0 64 8 6 "+(this.gain>=69?5:this.gain>=60?3:2)+" 2");if(!l.startsWith("IQS "))throw Error(l);this.seq=null};
+// Records a stretch of raw samples around one frequency
+Station.prototype.record=async function(rf,sec,onPart){const p=streamPlan(rf);if(p.error)throw Error(p.error);const r=this.radio;await r.setGain(this.cfg.gain??p.gain);const parts=[];let n=0,gaps=0;const want=Math.round(sec*250000);await r.streamAt(p);try{for(let k=0;k<12;k++)await r.frame();while(n<want&&!this.stop){const{iq,gap}=await r.frame();if(gap&&parts.length)gaps++;if(!iq.length)continue;parts.push(iq);n+=iq.length>>1;if(parts.length%8===0)onPart?.(n/want)}}finally{await r.stopStream()}
+ const o=new Int8Array(2*n);let i=0;for(const x of parts){o.set(x,i);i+=x.length}for(let k=1;k<o.length;k+=2)o[k]=-Math.max(-127,o[k]);this.rec={iq:o,fs:250000,rf,x:p.x,gaps,at:Date.now(),gain:r.gain};return this.rec};
+// Remote control codes and tyre sensors from the continuous 433 MHz stream
+Station.prototype.decode433=async function(kind){const r=this.radio,f=kind==="tpms"?433.96:433.92,rd=kind==="tpms"?new TpmsReader():new CodeReader();await r.setGain(this.cfg.gain??57);await r.streamAt(streamPlan(f));let n=0;try{while(!this.stop){const{iq,gap}=await r.frame();if(gap){rd.cut();continue}if(++n<12)continue;for(const e of rd.feed(iq)){const now=Date.now();let d;
+   if(kind==="tpms"){if(!e.t)continue;d={key:"T"+e.t.id,k:"حساس إطار "+e.t.model,v:"رقم "+e.t.id,x:e.t.psi.toFixed(1)+" psi، "+e.t.temp+"°C"}}
+   else{if(!e.code)continue;const b=e.code.bits;d=b.length>=64&&b.length<=69?{key:"R",k:"كود متغير مشفّر",v:"المحتوى غير قابل للقراءة",x:b.length+" بت، T="+e.code.T+" µs"}:{key:b,k:b.length===24||b.length===25?"ريموت بكود ثابت":"إطار بعرض النبضة",v:Bits.hex(b),x:b.length+" بت، T="+e.code.T+" µs",bits:b}}
+   const o=this.dec.get(d.key)||{...d,n:0};const first=!o.n||now-o.at>1500;o.n++;o.x=d.x;o.at=now;this.dec.set(d.key,o);if(first)this.ui.event("dec",d.k+": "+d.v);}
+   if(n%40===0)this.ui.update(this)}}finally{await r.stopStream()}};
+
+/*END*/
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},C={trace:"#b98a12",hold:"#3389bd",line:"#293133",mut:"#9aa7a6",ink:"#e9eeec",act:"#e0b23a"};
+// Names and ids come from the air, so they are only ever set as text.
+function log(s,w){const d=el("div",w?"warn":""),t=el("time",0,new Date().toLocaleTimeString("en-GB"));d.append(t,el("span",0,s));$("log").prepend(d);while($("log").childElementCount>300)$("log").lastChild.remove()}
+const state=(s,k)=>{$("state").textContent=s;$("state").className=k===true?"hit":k||""},num=(v,d,u)=>v==null?"؟":v.toFixed(d)+" "+u,ago=t=>{const s=Math.round((Date.now()-t)/1e3);return s<90?s+" ث":Math.round(s/60)+" د"};
+const STEPS={det:"درونات وWi‑Fi وBluetooth",swap:"تبديل الوضع",survey:"مسح الطيف",five:"Wi‑Fi 5GHz",rf:"433 MHz وحساسات",lte:"أبراج LTE",back:"العودة"},NAMES={...STEPS,code:"أكواد الريموتات، اضغط زر الريموت قرب اللوحة",tpms:"حساسات الإطارات",rec:"يسجل العينات"};
+const USES=[[380,400,"شبكات طوارئ TETRA"],[400,430,"لاسلكي مهني"],[430,440,"ريموتات وهواة 433"],[440,446,"لاسلكي مهني"],[446,446.2,"لاسلكي PMR446"],[446.2,475,"لاسلكي مهني"],[758,862,"جوال 700/800"],[863,870,"حساسات وLoRa 868"],[870,950,"جوال 900"],[1164,1300,"ملاحة ورادار وهواة"],[5150,5850,"Wi‑Fi 5GHz"]],bandName=f=>BANDS.find(b=>f>=b.a&&f<b.b)?.n||USES.find(u=>f>=u[0]&&f<u[1])?.[2]||"غير محدد";
+let st=null,shown=0,tab="bands",running=false,next=null,target=null,t0=0,focusNow=null,sweep=null;
+
+// ---- plots ----
+function fit(c){const r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='12px "Cascadia Mono",Consolas,monospace';g.direction="ltr";return{g,w,h}}
+const P={l:44,r:12,t:26,b:24};
+function plot(c,{a,b,top,ticks,traces,bands,cursor,hover,mark}){const{g,w,h}=fit(c),x=f=>P.l+(f-a)/(b-a)*(w-P.l-P.r),y=d=>h-P.b-(Math.max(-2,Math.min(top,d))+2)/(top+2)*(h-P.b-P.t);
+ if(bands)bands.forEach((q,i)=>{if(i%2){g.fillStyle="#181d1f";g.fillRect(x(q.a),P.t-6,x(q.b)-x(q.a),h-P.b-P.t+6)}});
+ g.lineWidth=1;g.textAlign="right";for(let d=0;d<=top;d+=10){g.strokeStyle=C.line;g.beginPath();g.moveTo(P.l,y(d)+.5);g.lineTo(w-P.r,y(d)+.5);g.stroke();g.fillStyle=C.mut;g.fillText(d,P.l-8,y(d)+4)}g.fillText("dB",P.l-8,14);
+ g.textAlign="center";let px=-99;for(const f of ticks){const s=String(+f.toFixed(1)),tw=g.measureText(s).width;if(x(f)-tw/2<px+12||x(f)+tw/2>w)continue;g.fillText(s,x(f),h-7);px=x(f)+tw/2}
+ if(bands){let p=-99;g.fillStyle=C.mut;for(const q of bands)if(q.s){const m=(x(q.a)+x(q.b))/2,tw=g.measureText(q.s).width/2;if(m-tw>p+8){g.fillText(q.s,m,14);p=m+tw}}}
+ for(const{f,v,col,fill}of traces){if(!v.length)continue;g.beginPath();v.forEach((d,i)=>g.lineTo(x(f(i)),y(d)));if(fill){g.save();g.lineTo(x(f(v.length-1)),y(-2));g.lineTo(x(f(0)),y(-2));g.globalAlpha=.13;g.fillStyle=col;g.fill();g.restore();g.beginPath();v.forEach((d,i)=>g.lineTo(x(f(i)),y(d)))}g.strokeStyle=col;g.lineWidth=fill?1.8:1.2;g.lineJoin="round";g.stroke()}
+ const v=(f,col)=>{g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(x(f))+.5,P.t-6);g.lineTo(Math.round(x(f))+.5,h-P.b);g.stroke()};if(cursor!=null)v(cursor,C.act);if(mark){g.fillStyle=C.ink;const s=mark.f.toFixed(3),tw=g.measureText(s).width/2;g.fillText(s,Math.max(P.l+tw,Math.min(w-P.r-tw,x(mark.f))),Math.max(14,y(mark.db)-7))}if(hover!=null)v(hover,C.ink)}
+const SHORT={1842:"B3",1880:"DECT",1920:"B1 UL",2110:"B1",2300:"B40",2400:"2.4 GHz",2496:"2.6 GHz",2690:"Radar"},WB=BANDS.map(b=>({...b,s:SHORT[b.a]})),hov={c:null,fc:null};
+function drawWide(){if($("wsec").hidden)return;const s=sweep||st?.spec;$("cvoid").hidden=!!s;plot($("c"),{a:1842,b:2850,top:Math.ceil(Math.max(30,...(s?s.relm:[]))/10)*10,ticks:Array.from({length:10},(_,i)=>1900+i*100),bands:WB,traces:s?[{f:i=>s.f[i],v:s.relm,col:C.hold},{f:i=>s.f[i],v:s.rel,col:C.trace,fill:true}]:[],cursor:sweep?.f.at(-1),hover:hov.c})}
+function drawFocus(){if(!focusNow||$("fsec").hidden)return;const{p,q}=focusNow,f=i=>p.rf+(i-SPAN)/64,l=q.list.find(s=>Date.now()-s.at<3000&&Math.abs(s.f-p.rf)<4);plot($("fc"),{a:p.rf-4,b:p.rf+4,top:Math.ceil(Math.max(20,...q.max)/10)*10,ticks:[-3,-2,-1,0,1,2,3].map(m=>p.rf+m),traces:[{f,v:q.max,col:C.hold},{f,v:q.avg,col:C.trace,fill:true}],hover:hov.fc,mark:l})}
+// One hue, dark to light
+const RAMP=[[20,24,26],[74,58,20],[185,138,18],[255,236,180]],heat=t=>{const k=Math.max(0,Math.min(.999,t))*3,i=k|0;return RAMP[i].map((v,j)=>v+(RAMP[i+1][j]-v)*(k-i))};
+const wf=document.createElement("canvas");wf.width=2*SPAN;wf.height=120;
+function fallDraw(){const{g,w,h}=fit($("fw"));g.imageSmoothingEnabled=false;g.drawImage(wf,0,0,wf.width,wf.height,P.l,0,w-P.l-P.r,h);g.fillStyle=C.mut;g.textAlign="right";g.fillText("الآن",P.l-6,13)}
+function fall(v){const z=wf.getContext("2d"),n=v.length,im=z.createImageData(n,1);z.drawImage(wf,0,0,n,119,0,1,n,119);for(let i=0;i<n;i++)im.data.set([...heat(v[i]/25),255],i*4);z.putImageData(im,0,0);fallDraw()}
+const LA=Math.log(330),LB=Math.log(6600);
+function drawCov(){const{g,w,h}=fit($("cov")),x=f=>12+(Math.log(f)-LA)/(LB-LA)*(w-24);g.fillStyle="#1d2325";g.fillRect(12,8,w-24,20);for(const r of REACH){const a=x(r.a),b=x(r.b);if(!r.k){g.fillStyle=C.trace;g.fillRect(a,8,b-a,20)}else{g.save();g.beginPath();g.rect(a,8,b-a,20);g.clip();g.strokeStyle=C.trace;g.globalAlpha=.75;g.lineWidth=1.5;for(let i=a-20;i<b;i+=7){g.beginPath();g.moveTo(i,28);g.lineTo(i+20,8);g.stroke()}g.restore();g.strokeStyle=C.trace;g.lineWidth=1;g.strokeRect(a+.5,8.5,b-a-1,19)}}
+ g.fillStyle=C.mut;g.textAlign="center";let p=-99;for(const f of[433,868,1300,2000,2450,5200]){const tw=g.measureText(f).width/2,m=x(f);if(m-tw>p+10){g.fillText(f,m,48);p=m+tw}}const m=parseFloat($("mhz").value);if(m>330&&m<6600){g.fillStyle=C.ink;g.fillRect(x(m)-1,3,2,30)}}
+function redraw(){drawWide();drawFocus();if(focusNow&&!$("fsec").hidden)fallDraw();drawCov()}
+function tipOn(c,tip,key,range,text){const f=e=>{const r=c.getBoundingClientRect(),[a,b]=range();return a+(e.clientX-r.left-P.l)/(r.width-P.l-P.r)*(b-a)};
+ c.onpointermove=e=>{const m=f(e),[a,b]=range(),r=c.getBoundingClientRect(),t=m>=a&&m<=b&&text(m);hov[key]=t?m:null;tip.hidden=!t;if(t){tip.replaceChildren(...t);const px=e.clientX-r.left,tw=tip.offsetWidth;tip.style.left=(px+14+tw>r.width?px-14-tw:px+14)+"px"}key==="c"?drawWide():drawFocus()};
+ c.onpointerleave=()=>{hov[key]=null;tip.hidden=true;key==="c"?drawWide():drawFocus()};c.onclick=e=>{const m=f(e),[a,b]=range();if(m>=a&&m<=b)setMhz(m.toFixed(key==="c"?0:3))}}
+const tipLines=(m,d,x,n)=>{const a=el("div"),b=el("div"),k=el("b",0,m.toFixed(3)+" MHz");k.dir="ltr";a.append(k);b.textContent="المتوسط +"+Math.max(0,d).toFixed(0)+"، الأعلى +"+Math.max(0,x).toFixed(0)+" dB";return n?[a,b,el("div","mut",n)]:[a,b]};
+tipOn($("c"),$("ctip"),"c",()=>[1842,2850],m=>{const s=sweep||st?.spec;if(!s)return null;let i=0;for(let k=1;k<s.f.length;k++)if(Math.abs(s.f[k]-m)<Math.abs(s.f[i]-m))i=k;return Math.abs(s.f[i]-m)<3?tipLines(s.f[i],s.rel[i],s.relm[i],bandName(s.f[i])):null});
+tipOn($("fc"),$("ftip"),"fc",()=>focusNow?[focusNow.p.rf-4,focusNow.p.rf+4]:[0,1],m=>{if(!focusNow)return null;const i=Math.max(0,Math.min(2*SPAN-1,Math.round((m-focusNow.p.rf)*64+SPAN)));return tipLines(m,focusNow.q.avg[i],focusNow.q.max[i])});
+$("cov").onclick=e=>{const r=$("cov").getBoundingClientRect();setMhz(Math.exp(LA+(e.clientX-r.left-12)/(r.width-24)*(LB-LA)).toFixed(0))};
+function hint(){const v=parseFloat($("mhz").value),p=v>0?aimPlan(v):{error:"اكتب التردد بالميغاهرتز"};$("hint").textContent=p.error||bandName(v)+". "+p.note;$("hint").className=p.error?"no":"";drawCov();return p}
+function setMhz(v){$("mhz").value=v;hint()}
+
+// ---- results ----
+const bar=(t,v)=>({t,bar:Math.max(0,Math.min(1,v))}),rssi=v=>bar(v.toFixed(0)+" dBm",(v+100)/65),n=t=>({t,n:1}),tag=(t,k)=>({t,k}),T=t=>({t:ago(t),v:-t});
+const TABS={bands:{n:"نطاقات نشطة",c:k=>k.spec?k.spec.bands.filter(b=>b.peak>6).length:"–",e:"يظهر إشغال النطاقات بعد أول مسح للطيف",note:"القوة مقاسة فوق ضوضاء اللوحة، والاستخدام هو المعتاد للنطاق لا تعريف مؤكد للإشارة.",h:["النطاق MHz","الاستخدام المعتاد","الأعلى","عند MHz","الإشغال","الحالة"],r:k=>(k.spec?.bands||[]).map(b=>[n(b.a+"–"+b.b),b.n,bar("+"+Math.max(0,b.peak).toFixed(0)+" dB",b.peak/35),n(b.at.toFixed(1)),bar((100*b.occ).toFixed(0)+"%",b.occ),b.peak>15?"نشاط قوي":b.peak>6?"نشاط":"هادئ"])},
+ lte:{n:"خلايا LTE",c:k=>k.cells.list().filter(c=>c.ok).length,e:"لم تُرصد خلايا بعد",note:"المؤكدة هي التي قُرئت رسالتها العامة وتطابق فحص سلامتها.",h:["MHz","PCI","النطاق","العرض","الهوائيات","القوة النسبية","الحالة"],r:k=>{const l=k.cells.list(),t=Math.max(...l.map(c=>c.p));return l.map(c=>[n(c.mhz.toFixed(1)),n(c.pci),c.band,c.bw?c.bw+" MHz":"؟",n(c.ports||"؟"),bar((c.p-t).toFixed(0)+" dB",1+(c.p-t)/30),c.ok?tag("✓ مؤكدة","ok"):"مرصودة"])}},
+ aps:{n:"شبكات Wi‑Fi",c:k=>k.aps.size,e:"لم تُرصد شبكات بعد",h:["الاسم","القناة","الإشارة","الحماية"],r:k=>[...k.aps.values()].sort((a,b)=>b.rssi-a.rssi).slice(0,60).map(a=>[a.ssid||"(مخفية)",n(a.ch),rssi(a.rssi),a.sec?"محمية":tag("⚠ مفتوحة","warn")])},
+ ble:{n:"عناوين Bluetooth",c:k=>k.book.ble.size,e:"لم تُرصد أجهزة بعد",note:"يغيّر الجهاز الواحد عنوانه دوريًا، فقد يظهر أكثر من مرة.",h:["الاسم","النوع","الإشارة"],r:k=>[...k.book.ble.values()].sort((a,b)=>b.rssi-a.rssi).slice(0,60).map(b=>[b.name||"—",b.w?tag("⚠ "+b.k,"warn"):b.k,rssi(b.rssi)])},
+ rf:{n:"إشارات 433",c:k=>k.rf.length,e:"لم تصل إشارة بعد. جرّب الضغط على ريموت قرب اللوحة أثناء هذا الفحص",h:["MHz","النوع التقريبي","المدة","القوة","منذ"],r:k=>k.rf.slice(0,50).map(e=>[n(e.mhz.toFixed(3)),e.k,e.ms.toFixed(0)+" ms",bar("+"+e.db.toFixed(0)+" dB",e.db/35),T(e.at)])},
+ drones:{n:"درونات",al:1,c:k=>[...k.book.drones.values()].filter(d=>Date.now()-d.last<3e5).length,e:"لم يُرصد درون يبث هويته",note:"تظهر الدرونات التي تبث Remote ID فقط.",h:["الهوية","النوع","الحالة","الموقع","الارتفاع","السرعة","الإشارة","آخر ظهور"],r:k=>[...k.book.drones.values()].sort((a,b)=>b.last-a.last).map(d=>[d.id||"لم تصل بعد",d.ua||"؟",d.status||"؟",n(d.lat==null?"؟":d.lat.toFixed(5)+", "+d.lon.toFixed(5)),num(d.height??d.alt,0,"م"),num(d.speed,1,"م/ث"),rssi(d.rssi),T(d.last)])},
+ five:{n:"نشاط 5GHz",c:k=>k.g5?k.g5.g.filter(g=>g.hit).length:"–",e:"لم تُفحص قنوات 5GHz بعد",note:"يُقارن المستوى بأول قياس في الجلسة، فلا تظهر إلا الزيادة عنه.",h:["القنوات","التغيّر","الحالة"],r:k=>(k.g5?.g||[]).map(g=>[n(g.n),n((g.db>0?"+":"")+g.db.toFixed(2)+" dB"),g.hit?tag("✓ نشاط","ok"):"لا زيادة"])},
+ dec:{n:"أكواد وحساسات",c:k=>k.dec.size,e:"لم يُقرأ كود بعد. اختر «أكواد الريموتات» أو «حساسات الإطارات» من القائمة",note:"تُقرأ الأكواد الثابتة وحساسات تويوتا المعروفة. الكود المتغير مشفّر، فيظهر نوعه فقط.",h:["النوع","القيمة","التفاصيل","المرات","آخر ظهور"],r:k=>[...k.dec.values()].sort((a,b)=>b.at-a.at).map(d=>[d.k,n(d.v),d.x,n(d.n),T(d.at)])},
+ narrow:{n:"إشارات ثابتة",c:k=>focusNow&&target>0?focusNow.q.list.length:k.narrow.size,e:"لم تُرصد إشارات ثابتة بعد",note:"يُحسب التردد الحقيقي من حركة الإشارة عند تغيير التوليف. لم يُثبت بعد بمرسل خارجي تحت 1842 MHz.",h:["MHz","النطاق المعتاد","القوة","العرض","مرات الرصد","آخر ظهور"],r:k=>(focusNow&&target>0?focusNow.q.list.map(s=>({rf:s.f,db:s.db,bw:s.bw,n:s.n,last:s.at})):[...k.narrow.values()].sort((a,b)=>b.last-a.last)).slice(0,30).map(e=>[n(e.rf.toFixed(3)),bandName(e.rf),bar("+"+e.db.toFixed(0)+" dB",e.db/35),e.bw?e.bw<1?(e.bw*1e3).toFixed(0)+" kHz":e.bw.toFixed(1)+" MHz":"ضيقة",n(e.n),T(e.last)])}};
+const tabEl={};for(const[id,t]of Object.entries(TABS)){const b=el("button");b.type="button";b.setAttribute("role","tab");b.id="tab-"+id;b.setAttribute("aria-controls","panel");b.append(el("b",0,"–"),el("span",0,t.n));b.onclick=()=>pick(id);b.onkeydown=e=>{const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(d){const k=Object.keys(TABS),x=k[(k.indexOf(id)+d+k.length)%k.length];pick(x);tabEl[x].focus()}};tabEl[id]=b;$("tabs").append(b)}
+function pick(id){tab=id;for(const k in tabEl){tabEl[k].setAttribute("aria-selected",k===id);tabEl[k].tabIndex=k===id?0:-1}$("panel").setAttribute("aria-labelledby","tab-"+id);$("panel").scrollTop=0;rows()}
+let sort=null,last=[];const cell=v=>typeof v==="object"?v:{t:v},F={q:"",min:0,a:null,b:null,imp:false};
+function filtered(){const t=TABS[tab];let r=(st?t.r(st):[]).map(x=>x.map(cell));const all=r.length,q=F.q.trim().toLowerCase(),fq=/MHz/.test(t.h[0]);r=r.filter(x=>(!q||x.some(c=>String(c.t).toLowerCase().includes(q)))&&(!F.min||(x.find(c=>c.bar!=null)?.bar??1)*100>=F.min)&&(!F.imp||x.some(c=>c.k||/^نشاط/.test(c.t)))&&(!fq||F.a==null||parseFloat(String(x[0].t).split("–").pop())>F.a-1e-9&&!(String(x[0].t).includes("–")&&parseFloat(String(x[0].t).split("–").pop())<=F.a))&&(!fq||F.b==null||parseFloat(x[0].t)<=F.b));
+ if(sort&&sort.tab===tab){const key=c=>c.v??(Number.isFinite(parseFloat(c.t))&&!/[؀-ۿ]/.test(String(c.t)[0])?parseFloat(c.t):String(c.t));r.sort((a,b)=>{const x=key(a[sort.i]),y=key(b[sort.i]);return sort.d*(typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y),"ar"))})}return{r,all}}
+function rows(){const t=TABS[tab],{r,all}=filtered();last=r;$("explain").textContent=EXPLAIN[tab]||"";$("note").textContent=t.note||"";if(!r.length){$("panel").replaceChildren(el("p","none",all?"لا نتائج تطابق الفلاتر. عددها قبل الفلترة: "+all:t.e));return}const B0=document.activeElement?.dataset?.col,T=el("table"),H=el("thead"),B=el("tbody"),hr=el("tr");t.h.forEach((x,i)=>{const c=el("th"),on=sort?.tab===tab&&sort.i===i,b=el("button",0,x+(on?sort.d>0?" ▲":" ▼":""));c.scope="col";if(on)c.setAttribute("aria-sort",sort.d>0?"ascending":"descending");b.dataset.col=i;b.onclick=()=>{sort={tab,i,d:on?-sort.d:1};rows()};c.append(b);hr.append(c)});H.append(hr);
+ for(const row of r){const tr=el("tr");for(const v of row){const o=v,td=el("td",o.n||o.bar!=null?"n":o.k||""),b=el("bdi",0,o.t);if(o.n||o.bar!=null)b.dir="ltr";if(o.bar!=null){const s=el("span","bar"),i=el("i");i.style.width=100*o.bar+"%";s.append(i);td.append(s)}td.append(b);tr.append(td)}B.append(tr)}T.append(H,B);$("panel").replaceChildren(T);if(B0!=null)T.querySelector(`[data-col="${B0}"]`)?.focus()}
+function show(k,force){const now=Date.now();if(!force&&now-shown<600)return;shown=now;for(const id in TABS){const v=TABS[id].c(k);tabEl[id].firstChild.textContent=v;tabEl[id].className=TABS[id].al&&v>0?"al":""}rows();link()}
+function link(){const m=st?.radio&&st.mode;$("link").className=m?"on":"";$("link").lastChild.textContent=m==="det"?"متصلة، وضع الكاشف":m==="sdr"?"متصلة، وضع SDR":running?"جارٍ الاتصال":"اللوحة غير متصلة"}
+
+// ---- control ----
+const AIMS=[["det","درونات وWi‑Fi وBluetooth","aps"],["rf","ريموتات وحساسات 433","rf"],["code","أكواد الريموتات","dec"],["tpms","حساسات الإطارات TPMS","dec"],["lte","أبراج LTE","lte"],["five","نشاط Wi‑Fi 5GHz","five"],[446.1,"لاسلكي PMR446"],[868.3,"حساسات وLoRa"],[1861,"جوال 1800"],[1890,"هواتف DECT"],[1950,"إرسال الهواتف"],[2140,"جوال 2100"],[2350,"جوال 2300"],[2442,"Wi‑Fi 2.4، القناة 7"],[2595,"جوال 2600"],[5180,"Wi‑Fi 5، القناة 36"]];
+for(const[v,t]of AIMS){const b=el("button","tg");b.type="button";b.dataset.v=v;b.append(el("span",0,t));if(+v)b.append(el("b",0,v));b.onclick=()=>{if(+v)setMhz(v);start(v)};$(+v?"rng":"sys").append(b)}
+function marks(){for(const b of document.querySelectorAll(".tg"))b.setAttribute("aria-pressed",running&&b.dataset.v===String(target));$("go").disabled=running&&target==="all";$("stop").disabled=!running;$("sdr").disabled=running;$("save").disabled=!st;$("rec").disabled=!!(running&&target?.rec);for(const b of $("guide").children)b.setAttribute("aria-pressed",running&&b.dataset.v===String(target))}
+async function getPort(){const p=await navigator.serial.getPorts();return p.find(x=>x.getInfo().usbVendorId===0x303a)||null}
+async function ask(){if(!navigator.serial){state("افتح الصفحة في Chrome أو Edge على الكمبيوتر","err");return false}if(await getPort())return true;try{await navigator.serial.requestPort({filters:[{usbVendorId:0x303a}]});return true}catch{state("لم يُختر منفذ. وصّل اللوحة واختر منفذ USB الخاص بها","err");return false}}
+function makePool(){const url=URL.createObjectURL(new Blob(["("+lteWorker+")(self)"],{type:"text/javascript"})),w=Array.from({length:Math.max(2,Math.min(4,(navigator.hardwareConcurrency||4)-1))},()=>new Worker(url));return{w,end(){w.forEach(x=>x.terminate());URL.revokeObjectURL(url)}}}
+const ui={event:(t,m)=>{log(m,t==="drone");if(t==="drone"){state(m,true);pick("drones")}},update:k=>show(k),
+ partial:s=>{const q=a=>a.slice().sort((m,n)=>m-n)[a.length*.2|0],hi=s.f.findIndex(f=>f>=2210),cut=hi<0?s.f.length:hi,rel=a=>[...a.slice(0,cut).map((v,_,l)=>v-q(l)),...a.slice(cut).map((v,_,l)=>v-q(l))];sweep={f:s.f.slice(),rel:rel(s.avg),relm:rel(s.max)};drawWide()},
+ step:s=>{link();if(s!=="survey"&&sweep){sweep=null;drawWide()}const K=Object.keys(STEPS),all=target==="all"&&s;$("steps").hidden=!all;if(all)$("steps").replaceChildren(...K.map((k,i)=>el("span",k===s?"on":i<K.indexOf(s)?"done":"",STEPS[k])));if(s&&!st?.stop){const live=[...st.book.drones.values()].some(d=>Date.now()-d.last<3e5);if(!live)state(s==="swap"?"تبديل وضع اللوحة":s==="back"?"إعادة اللوحة إلى وضع الكاشف":(s==="rec"?"":"يفحص الآن: ")+NAMES[s])}},
+ focus:(p,q)=>{focusNow={p,q};$("ftitle").textContent="مراقبة "+p.rf+" MHz";$("fnote").textContent=p.note+(p.main?"":". الإشارات المتقطعة جدًا قد لا تظهر في هذا النطاق")+(q.loud?". أبراج الجوال القوية تضعف الحساسية هنا الآن":"");const l=q.list.filter(s=>Date.now()-s.at<3000);if(!st?.stop)state(l.length?"إشارة الآن عند "+l[0].f.toFixed(3)+" MHz":"لا إشارة الآن قرب "+p.rf+" MHz",l.length>0);drawFocus();fall(q.v);if(st)show(st)}};
+// Starts a target; while another one runs, it is stopped first and the board moves on to the new one.
+async function start(w){if(typeof w==="number"){const p=aimPlan(w);if(p.error){hint();state(p.error,"err");return}}if(running){if(String(w)===String(target)&&next===null)return;next=w;if(st)st.stop=true;state("ينتقل إلى الهدف الجديد…");return}if(!await ask()||running)return;running=true;if(!st)st=new Station(getPort,makePool,ui);st.cfg=CFG;let err=null;
+ do{target=next??w;next=null;t0=Date.now();focusNow=null;const f=typeof target==="number";$("fsec").hidden=!f;$("wsec").hidden=f;if(f){wf.getContext("2d").clearRect(0,0,wf.width,wf.height);fit($("fc"));fit($("fw"));$("ftitle").textContent="مراقبة "+target+" MHz";$("fnote").textContent=""}if(!target?.rec)pick(f?"narrow":target==="all"?tab:AIMS.find(a=>a[0]===target)[2]);if(!target?.rec)view("watch");marks();state("جارٍ الاتصال باللوحة…");link();try{err=null;await(target==="all"?st.run():st.aim(target))}catch(e){err=e;log("خطأ: "+e.message,true)}}while(next!==null);
+ running=false;sweep=null;$("steps").hidden=true;$("clock").textContent="";state(err?"خطأ: "+err.message:"متوقفة. اللوحة في وضع الكاشف",err?"err":"");marks();show(st,true);redraw()}
+$("go").onclick=()=>start("all");$("tune").onsubmit=e=>{e.preventDefault();const v=parseFloat($("mhz").value);v>0?start(v):hint()};$("mhz").oninput=hint;
+$("stop").onclick=()=>{next=null;if(st)st.stop=true;$("stop").disabled=true;state("يتوقف بعد إعادة اللوحة إلى وضع الكاشف…")};
+$("sdr").onclick=async()=>{if(running||!await ask())return;const k=new Station(getPort,makePool,ui);running=true;marks();state("جارٍ تشغيل وضع SDR…");let ok=false;try{await k.to("sdr");await k.drop();ok=true}catch(e){state("خطأ: "+e.message,"err")}running=false;marks();link();if(ok){state("اللوحة في وضع SDR. ");const a=el("a",0,"افتح أدوات SDR");a.href="detect433.html";$("state").append(a)}};
+$("save").onclick=()=>{const o={time:new Date().toISOString(),drones:[...st.book.drones.values()].map(d=>({...d,via:[...d.via]})),cells:st.cells.list(),rf:st.rf,wifi:[...st.aps.values()],bluetooth:[...st.book.ble.values()],bands:st.spec?.bands,narrow:[...st.narrow.values()],wifi5:st.g5,codes:[...st.dec.values()],watch:focusNow?{mhz:focusNow.p.rf,signals:focusNow.q.list}:undefined},a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:"application/json"}));a.download="station-"+o.time.slice(0,19).replace(/:/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+setInterval(()=>{if(!running)return;const s=(Date.now()-t0)/1e3|0;$("clock").textContent=(target==="all"&&st?.cycle?"#"+st.cycle+"  ":"")+String(s/60|0).padStart(2,0)+":"+String(s%60).padStart(2,0)},1000);
+
+// ---- levels and views ----
+const EXPLAIN={bands:"كل صف نطاق من الطيف. «نشاط قوي» يعني وجود بث واضح حولك، والإشغال هو الجزء المستخدم من النطاق.",lte:"كل صف خلية من برج جوال قريب. القوة النسبية 0 dB هي الأقوى لديك.",aps:"شبكات Wi‑Fi حولك. كلما اقترب الرقم من الصفر كانت الإشارة أقوى: ‎-50 ممتازة و‎-80 ضعيفة.",ble:"سماعات وساعات وهواتف وأجهزة تتبع تعلن عن نفسها. وجود جهاز تتبع هنا لا يعني أنه يتتبعك، لكن انتبه إن تكرر ظهوره معك في أماكن مختلفة.",rf:"ومضات قصيرة من ريموتات البوابات ومفاتيح السيارات والحساسات.",dec:"القيمة التي أرسلها الريموت أو الحساس. تكرار القيمة نفسها مع كل ضغطة يعني كودًا ثابتًا، وهو أقل أمانًا.",drones:"الدرونات الحديثة تبث هويتها وموقعها. الدرون الذي لا يبثها لن يظهر.",five:"«نشاط» يعني نقل بيانات على هذه القنوات أكثر مما كان عند بدء القياس.",narrow:"إشارات تبقى على تردد واحد، مثل أجهزة اللاسلكي أثناء الكلام."};
+const GUIDE=[["all","ماذا يوجد حولي؟","فحص كل الأنظمة بالتناوب، نحو 4 دقائق للدورة"],["det","هل يوجد درون أو جهاز تتبع قريب؟","يعرض أيضًا شبكات Wi‑Fi وأجهزة Bluetooth"],["rf","هل يعمل الريموت أو المفتاح؟","اضغط زره قرب اللوحة وراقب ظهور الإشارة"],["code","ما كود هذا الريموت؟","يقرأ الأكواد الثابتة ويميّز المشفّرة"],["lte","ما أبراج الجوال القريبة؟","يعرض خلايا LTE وقوتها النسبية"]];
+for(const[v,a,b]of GUIDE){const e=el("button");e.type="button";e.dataset.v=v;e.append(el("b",0,a),el("span",0,b));e.onclick=()=>start(v);$("guide").append(e)}
+let cur="watch";function view(v){cur=v;for(const k of["watch","lab1","lab2"])$("view-"+k).hidden=k!==v;for(const b of $("views").children)b.setAttribute("aria-pressed",b.dataset.v===v);v==="lab1"?drawRec():redraw()}
+function setLevel(l){document.body.classList.toggle("beg",l==="beg");for(const b of $("lvl").children)b.setAttribute("aria-pressed",b.dataset.l===l);try{localStorage.level=l}catch{}if(l==="beg"&&cur==="lab2")view("watch");else view(cur)}
+for(const b of $("views").children)b.onclick=()=>view(b.dataset.v);for(const b of $("lvl").children)b.onclick=()=>setLevel(b.dataset.l);
+// ---- filters ----
+const fl=()=>{F.q=$("q").value;F.min=+$("fmin").value;$("fmino").textContent=F.min?F.min+"%":"الكل";F.a=$("fa").value===""?null:+$("fa").value;F.b=$("fb").value===""?null:+$("fb").value;F.imp=$("fimp").checked;rows()};for(const i of["q","fmin","fa","fb","fimp"])$(i).oninput=fl;
+$("fclr").onclick=()=>{$("q").value=$("fa").value=$("fb").value="";$("fmin").value=0;$("fimp").checked=false;sort=null;fl()};
+function dl(name,data,type){const a=el("a");a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}const stamp=()=>new Date().toISOString().slice(0,19).replace(/:/g,"-");
+// A leading = + - @ from a network name must not run as a spreadsheet formula.
+const csvOf=(h,r)=>"\ufeff"+[h,...r.map(x=>x.map(c=>c.t))].map(x=>x.map(v=>{let s=String(v);if(/^[=+\-@\t]/.test(s)&&!/^[+-][\d.]+( dBm?)?$/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'}).join(",")).join("\r\n");
+$("csv").onclick=()=>{if(last.length)dl(tab+"-"+stamp()+".csv",csvOf(TABS[tab].h,last),"text/csv")};
+const CFG={gain:null,thr:null,avg:null,ignore:[]};const sync=()=>{CFG.gain=$("agc").checked?null:+$("gain").value;$("gain").disabled=$("agc").checked;$("gaino").textContent=CFG.gain??"تلقائي";CFG.thr=+$("thr").value===7?null:+$("thr").value;$("thro").textContent=$("thr").value+" dB";CFG.avg=+$("avg").value===4?null:+$("avg").value;$("avgo").textContent=CFG.avg??"تلقائي"};for(const i of["agc","gain","thr","avg"])$(i).oninput=sync;sync();
+function chips(){$("chips").replaceChildren(...CFG.ignore.map((f,i)=>{const b=el("button","chip",f.toFixed(3)+" ✕");b.title="إلغاء التجاهل";b.onclick=()=>{CFG.ignore.splice(i,1);chips()};return b}))}
+$("ign").onclick=()=>{const s=focusNow?.q.list[0];if(s){CFG.ignore.push(s.f);CFG.reset=true;chips()}};$("rst").onclick=()=>{CFG.reset=true};
+// ---- analyser ----
+const KIND={OOK:["إشارة تشغيل وإيقاف (OOK)","أسلوب الريموتات والحساسات البسيطة: المعلومة في طول النبضات."],FSK:["إشارة بترددين (FSK)","أسلوب حساسات الإطارات والعدادات: كل بت تردد مختلف قليلًا."],CW:["موجة ثابتة بلا معلومات","تردد نقي واحد. قد تكون منارة أو تشويشًا أو ساعة جهاز إلكتروني."],FM:["تضمين ترددي (FM)","قوة ثابتة وتردد متغير باستمرار، مثل الصوت في أجهزة اللاسلكي أو بيانات منعّمة."],SPREAD:["إشارة منتشرة عريضة","قوة ثابتة على عرض كبير. قد تكون LoRa أو جزءًا من بث أوسع."],DIGITAL:["بث رقمي معقد","يشبه الضوضاء. هذا شكل Wi‑Fi والجوال، وغالبًا بيانات مشفّرة لا يمكن قراءتها."],unknown:["غير معروفة",""]};
+for(const k of["OOK","FSK","CW","FM","SPREAD","DIGITAL"]){const o=el("option",0,KIND[k][0]);o.value=k;$("akind").append(o)}
+let rec=null,an=null,sel=null;const khz=v=>Math.abs(v)<1e3?v.toFixed(0)+" Hz":(v/1e3).toFixed(1)+" kHz",rfOf=r=>rec.rf?rec.rf+r.f/rec.x/1e6:null;
+function loadRec(q){rec=q;an=analyse(q.iq,q.fs);const b=an.bursts;sel=[...b].sort((x,y)=>(y.bits?1:0)-(x.bits?1:0)||y.db*Math.min(y.ms,40)-x.db*Math.min(x.ms,40))[0]||null;$("exp").disabled=false;$("ainfo").textContent=(q.name?q.name+"، ":"")+(q.rf?"التردد ⁦"+q.rf+" MHz⁩، ":"")+"المدة "+(an.n/q.fs).toFixed(2)+" ث، عدد الإشارات "+an.total+(an.total>b.length?" (المعروض أقوى "+b.length+")":"")+(q.gaps?"، فجوات في التسجيل: "+q.gaps:"");listRec()}
+const shownB=()=>an?an.bursts.filter(r=>(!$("akind").value||r.kind===$("akind").value)&&r.db>=+$("amin").value):[];
+function listRec(){$("amino").textContent=$("amin").value+" dB";const l=shownB();if(sel&&!l.includes(sel))sel=l[0]||null;if(!sel&&l.length)sel=l[0];const box=$("alist");if(!l.length)box.replaceChildren(el("p","mut",an?"  لا توجد إشارات تطابق الفلاتر":"  سجّل أو افتح ملفًا لتظهر الإشارات"));else{const t=el("table"),h=el("tr");for(const x of["عند","النوع","المدة","القوة","التكرار"])h.append(el("th",0,x));t.append(h);for(const r of l){const tr=el("tr");tr.tabIndex=0;tr.setAttribute("aria-selected",r===sel);for(const[x,c]of[[(r.a/rec.fs*1e3).toFixed(0)+" ms","n"],[r.rolling?"كود متغير":r.kind==="unknown"?"؟":r.kind,""],[r.ms.toFixed(1)+" ms","n"],["+"+r.db.toFixed(0)+" dB","n"],[r.rep||"—","n"]]){const d=el("td",c),b=el("bdi",0,x);if(c)b.dir="ltr";d.append(b);tr.append(d)}tr.onclick=()=>{sel=r;listRec()};tr.onkeydown=e=>{if(e.key==="Enter")tr.onclick()};t.append(tr)}box.replaceChildren(t)}detail();drawRec()}
+function detail(){const r=sel;$("abits").hidden=!r?.bits;$("astat").replaceChildren();if(!r){$("verdict").textContent=an?"لم تُلتقط إشارة":"لا يوجد تسجيل بعد";$("awhy").textContent=an?"جرّب مدة أطول، أو قرّب المرسل من اللوحة، أو راقب التردد أولًا للتأكد من مكان الإشارة.":"";return}
+ $("verdict").textContent=r.rolling?"كود متغير مشفّر، مثل مفاتيح السيارات":KIND[r.kind][0];$("awhy").textContent=r.rolling?"الطول والتوقيت يطابقان الأكواد المتغيرة. يتغير المحتوى مع كل ضغطة ولا يمكن قراءته، لذلك لا تُعرض بتاته.":KIND[r.kind][1];const S=[["التردد",rfOf(r)?rfOf(r).toFixed(4)+" MHz":khz(r.f)],["العرض",khz(r.bw/(rec.x||1))],["المدة",r.ms.toFixed(1)+" ms"],["القوة","+"+r.db.toFixed(0)+" dB"]];if(r.dev)S.push(["الانحراف","±"+khz(r.dev/(rec.x||1))]);if(r.T)S.push(["زمن الرمز",r.T.toFixed(0)+" µs"]);if(r.baud&&!r.rolling)S.push([r.coding==="PWM"?"رمز/ث":"بت/ث",r.baud.toFixed(0)]);if(r.coding)S.push(["الترميز",{PWM:"عرض النبضة",Manchester:"Manchester",NRZ:"NRZ"}[r.coding]]);
+ for(const[a,b]of S){const d=el("div"),v=el("dd"),x=el("bdi",0,b);v.append(x);d.append(el("dt",0,a),v);$("astat").append(d)}if(r.bits){$("abt").textContent="البتات ("+r.bits.length+")"+(r.rep>1?"، تكررت "+r.rep+" مرات":"");$("abv").textContent=r.bits+"\n\n"+Bits.hex(r.bits);$("abv").style.whiteSpace="pre-wrap"}}
+function simple(c,{x0,x1,y0,y1,xt,f,v,col,sel,pad=44,thr}){const{g,w,h}=fit(c),X=a=>pad+(a-x0)/(x1-x0)*(w-pad-10),Y=a=>h-20-(Math.max(y0,Math.min(y1,a))-y0)/((y1-y0)||1)*(h-32);if(sel){g.fillStyle="rgba(224,178,58,.16)";for(const[a,b]of sel)g.fillRect(X(a),6,Math.max(2,X(b)-X(a)),h-26)}g.strokeStyle=C.line;g.beginPath();g.moveTo(pad,h-20.5);g.lineTo(w-10,h-20.5);g.stroke();g.fillStyle=C.mut;g.textAlign="center";for(let i=0;i<=5;i++){const a=x0+(x1-x0)*i/5;g.fillText(xt(a),Math.min(w-22,Math.max(pad,X(a))),h-5)}
+ const px=Math.max(1,w-pad-10),n=v.length;g.strokeStyle=col;g.lineWidth=1.4;g.beginPath();if(n>px*2)for(let i=0;i<px;i++){let lo=1e9,hi=-1e9;for(let k=Math.floor(i*n/px);k<Math.floor((i+1)*n/px);k++){if(v[k]<lo)lo=v[k];if(v[k]>hi)hi=v[k]}g.lineTo(pad+i,Y(hi));g.lineTo(pad+i,Y(lo))}else for(let i=0;i<n;i++)g.lineTo(X(f(i)),Y(v[i]));g.stroke()}
+function drawRec(){if(cur!=="lab1")return;const empty=c=>fit($(c));if(!an){["alvl","aspec","await"].forEach(empty);return}const L=an.level,db=Array.from(L.p,v=>10*Math.log10(Math.max(v,L.floor)/L.floor)),sec=an.n/rec.fs*1e3;simple($("alvl"),{x0:0,x1:sec,y0:0,y1:Math.max(10,db.reduce((a,b)=>Math.max(a,b),0)),xt:a=>a.toFixed(0),f:i=>i*L.B/rec.fs*1e3,v:db,col:C.trace,sel:sel?[[sel.a/rec.fs*1e3,sel.b/rec.fs*1e3]]:[],pad:14});
+ const r=sel;if(!r){empty("aspec");empty("await");return}const m=median(r.spec),s=Array.from(r.spec,v=>10*Math.log10(v/m+1e-3)),hf=rec.fs/2e3/(rec.x||1);simple($("aspec"),{x0:-hf,x1:hf,y0:-5,y1:Math.max(15,...s),xt:a=>a.toFixed(0),f:i=>-hf+2*hf*i/s.length,v:s,col:C.trace,pad:14});
+ const fsk=r.kind!=="OOK"&&r.kind!=="DIGITAL",v=fsk?r.fr:r.env,N=Math.min(v.length,Math.max(600,Math.round(rec.fs*Math.min(r.ms,30)/1e3))),w=v.subarray(0,N);$("awt").textContent=fsk?"التردد مع الزمن":"القوة مع الزمن";let lo=quant(w,.02),hi=quant(w,.98);const d=(hi-lo)*.15||1;simple($("await"),{x0:0,x1:N/rec.fs*1e3,y0:fsk?lo-d:0,y1:hi+d,xt:a=>a.toFixed(1),f:i=>i/rec.fs*1e3,v:w,col:C.hold,pad:14})}
+$("akind").oninput=$("amin").oninput=listRec;const go=()=>{const v=parseFloat($("mhz").value),p=v>0?streamPlan(v):{error:"اكتب التردد بالميغاهرتز"};if(p.error){state(p.error,"err");return}view("lab1");start({rec:v,sec:+$("rsec").value})};$("rec").onclick=go;$("an1").onclick=()=>{if(focusNow){const s=focusNow.q.list.find(s=>s.bw<.3&&Date.now()-s.at<1e4);setMhz((s?s.f:focusNow.p.rf).toFixed(3))}go()};
+ui.recording=x=>state("يسجل… "+Math.round(100*Math.min(1,x))+"%");ui.recorded=q=>{loadRec(q);log("تسجيل "+q.rf+" MHz: "+an.total+" إشارة")};
+$("exp").onclick=()=>dl((rec.rf?rec.rf+"MHz_":"")+rec.fs+"_"+stamp()+".cs8",rec.iq,"application/octet-stream");$("open").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];$("file").value="";if(!f)return;if(f.size>6e7){state("الملف أكبر من 60 ميغابايت","err");return}const b=new Uint8Array(await f.arrayBuffer()),iq=new Int8Array(b.length&~1);if(/\.cu8$/i.test(f.name))for(let i=0;i<iq.length;i++)iq[i]=Math.max(-127,b[i]-128);else iq.set(new Int8Array(b.buffer,0,iq.length));const m=f.name.match(/([\d.]+)MHz_(\d{5,8})/),fs=m?+m[2]:+$("frate").value||250000;loadRec({iq,fs,rf:m?+m[1]:0,x:m&&fs===250000?streamPlan(+m[1]).x||1:1,name:f.name})};
+// ---- bit workshop ----
+let undo=[];const OPS=[["عكس القيم","invert"],["حذف أول بت","skip"],["Manchester","manch"],["Manchester تفاضلي","diffm"],["NRZI","nrzi"],["عكس ترتيب كل بايت","lsb"],["عكس الإطار كله","reverse"]];
+for(const[t,f]of OPS){const b=el("button",0,t);b.onclick=()=>{try{const l=Bits.parse($("bin").value);undo.push($("bin").value);$("bin").value=l.map(Bits[f]).join("\n");lab()}catch{}};$("ops").append(b)}{const b=el("button",0,"تراجع");b.onclick=()=>{if(undo.length){$("bin").value=undo.pop();lab()}};$("ops").append(b)}
+function lab(){const o=$("bout");o.replaceChildren();let l;try{l=Bits.parse($("bin").value).slice(0,40)}catch(e){o.append(el("p","warn",e.message));return}if(!l.length){o.append(el("p","mut","اكتب بتات أو أرقامًا ست عشرية لتظهر قراءتها هنا."));return}
+ for(const b of l.slice(0,12)){o.append(el("p","mut",b.length+" بت"));o.append(el("div","bits",Bits.hex(b)+"\n"+Bits.ascii(b)));o.lastChild.style.whiteSpace="pre-wrap"}
+ if(l.length>1){o.append(el("h2",0,"البتات المتغيرة بين الإطارات"));const d=el("div","bits diff");[...Bits.diff(l)].forEach((c,i)=>{if(i&&i%8===0)d.append(" ");c==="x"?d.append(el("i",0,"x")):d.append(l[0][i])});o.append(d)}
+ o.append(el("h2",0,"المجموع الاختباري"));const r=Bits.checks(l);if(!r.out.length)o.append(el("p","mut",l[0].length<24?"يحتاج إطارًا من 24 بت على الأقل.":"لا تطابق مع الأنواع المعروفة عند هذه البداية. جرّب حذف أول بت أو عكس القيم."));for(const x of r.out.slice(0,8))o.append(el("p","ok","✓ "+x));if(r.out.length&&r.chance>.001)o.append(el("p","mut","قد يكون التطابق مصادفة. أضف إطارات أكثر للتأكد."))}
+$("bin").oninput=lab;$("tolab").onclick=()=>{const u=[...new Set(shownB().filter(r=>r.bits&&r.coding===sel.coding&&Math.abs(r.bits.length-sel.bits.length)<3).map(r=>r.bits))];$("bin").value=(u.length?u:[sel.bits]).join("\n");lab();view("lab2")};
+addEventListener("resize",()=>cur==="lab1"?drawRec():redraw());pick("bands");marks();hint();listRec();lab();let L0="beg";try{L0=localStorage.level==="exp"?"exp":"beg"}catch{}setLevel(L0);
+</script></body></html>
