@@ -8,6 +8,10 @@
 
 ![مسح حقيقي للطيف من لوحة ESP32-S3](docs/images/survey.jpg)
 
+## صفحة المشروع في الموقع
+
+![صفحة محطة رصد الطيف في موقع على تكّة](docs/images/project-page.jpg)
+
 ## ماذا تفعل
 
 | | |
@@ -30,6 +34,8 @@
 1. وصّل منفذ USB الأصلي في اللوحة (المكتوب عليه USB وليس COM أو UART).
 2. افتح [صفحة المشروع](https://alatekka.com/project/spectrum-station) واضغط «ثبّت على لوحتي».
 3. اختر المنفذ «USB JTAG/serial debug unit» أو «USB Serial Device» واتبع الخطوات.
+
+![بطاقة التثبيت في صفحة المشروع](docs/images/install.jpg)
 
 > ⚠️ التثبيت يمسح ما على اللوحة. خذ نسخة من مشروعك أولاً إن كنت تحتاجه.
 
@@ -71,6 +77,8 @@ esptool --chip esp32s3 write_flash 0x0 spectrum-station-esp32s3.bin
 One ESP32-S3 board that spots Wi‑Fi networks, Bluetooth devices, LTE cells and 433 MHz remotes **with no extra parts**. Receive only.
 
 **[⚡ Install from the browser](https://alatekka.com/en/project/spectrum-station)** · **[📡 Open the interface](https://alatekka.com/spectrum-station)** (the interface is in Arabic)
+
+![A real spectrum survey from an ESP32-S3 board](docs/images/survey.jpg)
 
 ## Install
 
